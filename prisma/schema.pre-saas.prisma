@@ -1,0 +1,191 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DomainStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TrustStatus {
+  ALLOWED
+  BLOCKED
+  PENDING
+}
+
+enum NawalaStatus {
+  ALLOWED
+  BLOCKED
+  PENDING
+  UNKNOWN
+}
+
+enum NawalaCheckResult {
+  ALLOWED
+  BLOCKED
+  TIMEOUT
+  ERROR
+}
+
+enum NawalaCheckSource {
+  AUTOMATIC
+  MANUAL
+}
+
+model Domain {
+  id                  String        @id @default(uuid())
+  domain              String        @unique
+  status              DomainStatus  @default(ACTIVE)
+
+  trustStatus         TrustStatus   @default(PENDING)
+  nawalaStatus        NawalaStatus  @default(PENDING)
+
+  lastTrustCheckedAt  DateTime?
+  lastNawalaCheckedAt DateTime?
+
+  nawalaHistory       NawalaCheckHistory[]
+  shortLinkDomains    ShortLinkDomain[]
+  clickLogs           ClickLog[]
+
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([trustStatus])
+  @@index([nawalaStatus])
+  @@map("domains")
+}
+
+model NawalaCheckHistory {
+  id             String              @id @default(uuid())
+  domainId       String
+  attempt        Int
+  result         NawalaCheckResult
+  source         NawalaCheckSource   @default(AUTOMATIC)
+  responseDetail String?
+  checkedAt      DateTime            @default(now())
+
+  domain         Domain              @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@index([domainId, checkedAt])
+  @@index([result])
+  @@map("nawala_check_history")
+}
+
+model NawalaSettings {
+  id             String   @id @default("default")
+  enabled        Boolean  @default(false)
+  intervalMinutes Int     @default(60)
+  nextRunAt      DateTime?
+  fencingToken   BigInt   @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("nawala_settings")
+}
+
+model TelegramSettings {
+  id        String   @id @default("default")
+  enabled   Boolean  @default(false)
+  botToken  String?
+  chatId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("telegram_settings")
+}
+
+
+model ShortLink {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String?
+  isActive  Boolean  @default(true)
+
+  domains   ShortLinkDomain[]
+  clickLogs ClickLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("short_links")
+}
+
+
+model ShortLinkDomain {
+  id             String   @id @default(uuid())
+  shortLinkId    String
+  domainId       String
+  destinationUrl String
+  isActive       Boolean  @default(true)
+
+  shortLink      ShortLink @relation(fields: [shortLinkId], references: [id], onDelete: Cascade)
+  domain         Domain    @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  clickLogs      ClickLog[]
+
+  createdAt      DateTime @default(now())
+
+  @@unique([shortLinkId, domainId, destinationUrl])
+  @@index([shortLinkId])
+  @@index([domainId])
+  @@map("short_link_domains")
+}
+
+
+model ClickLog {
+  id                String   @id @default(uuid())
+  shortLinkId       String?
+  domainId          String?
+  shortLinkDomainId String?
+  destinationUrl    String?
+
+  shortCode         String
+  destinationDomain String
+  httpStatus        Int      @default(302)
+
+  referrer          String?
+  userAgent         String?
+
+  clickedAt         DateTime @default(now())
+
+  shortLink         ShortLink?       @relation(fields: [shortLinkId], references: [id], onDelete: SetNull)
+  domain            Domain?          @relation(fields: [domainId], references: [id], onDelete: SetNull)
+  shortLinkDomain   ShortLinkDomain? @relation(fields: [shortLinkDomainId], references: [id], onDelete: SetNull)
+
+  @@index([shortLinkId, clickedAt])
+  @@index([domainId, clickedAt])
+  @@index([shortLinkDomainId, clickedAt])
+  @@index([shortCode])
+  @@map("click_logs")
+}
+
+
+model TrustPositifSettings {
+  id          String   @id @default("default")
+  timeoutMs   Int      @default(15000)
+  maxRetries  Int      @default(3)
+  batchSize   Int      @default(5)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("trustpositif_settings")
+}
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isActive])
+  @@map("tenants")
+}

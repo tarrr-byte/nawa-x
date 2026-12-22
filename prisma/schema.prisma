@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DomainStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TrustStatus {
+  ALLOWED
+  BLOCKED
+  PENDING
+}
+
+enum NawalaStatus {
+  ALLOWED
+  BLOCKED
+  PENDING
+  UNKNOWN
+}
+
+enum NawalaCheckResult {
+  ALLOWED
+  BLOCKED
+  TIMEOUT
+  ERROR
+}
+
+enum NawalaCheckSource {
+  AUTOMATIC
+  MANUAL
+}
+
+model Domain {
+  id     String @id @default(uuid())
+  domain String @unique
+
+  trustStatus  TrustStatus  @default(PENDING)
+  nawalaStatus NawalaStatus @default(PENDING)
+
+  lastTrustCheckedAt  DateTime?
+  lastNawalaCheckedAt DateTime?
+
+  nawalaHistory NawalaCheckHistory[]
+  clickLogs     ClickLog[]
+  tenantDomains TenantDomain[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([trustStatus])
+  @@index([nawalaStatus])
+  @@map("domains")
+}
+
+model NawalaCheckHistory {
+  id             String            @id @default(uuid())
+  domainId       String
+  attempt        Int
+  result         NawalaCheckResult
+  source         NawalaCheckSource @default(AUTOMATIC)
+  responseDetail String?
+  checkedAt      DateTime          @default(now())
+
+  domain Domain @relation(fields: [domainId], references: [id], onDelete: Restrict)
+
+  @@index([domainId, checkedAt])
+  @@index([result])
+  @@map("nawala_check_history")
+}
+
+model NawalaSettings {
+  id              String    @id @default(uuid())
+  tenantId        String    @unique
+  enabled         Boolean   @default(false)
+  intervalMinutes Int       @default(60)
+  nextRunAt       DateTime?
+  fencingToken    BigInt    @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([enabled, nextRunAt])
+  @@map("nawala_settings")
+}
+
+model TelegramSettings {
+  id        String   @id @default(uuid())
+  tenantId  String   @unique
+  enabled   Boolean  @default(false)
+  botToken  String?
+  chatId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("telegram_settings")
+}
+
+model ShortLink {
+  id        String    @id @default(uuid())
+  tenantId  String
+  code      String
+  name      String?
+  isActive  Boolean   @default(true)
+  deletedAt DateTime?
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  domains   ShortLinkDomain[]
+  clickLogs ClickLog[]
+  routes    ShortLinkRoute[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([id, tenantId])
+  @@index([isActive])
+  @@index([tenantId, deletedAt])
+  @@map("short_links")
+}
+
+model ShortLinkDomain {
+  id             String   @id @default(uuid())
+  tenantId       String
+  shortLinkId    String
+  tenantDomainId String
+  destinationUrl String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  shortLink    ShortLink    @relation(fields: [shortLinkId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  tenantDomain TenantDomain @relation(fields: [tenantDomainId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  clickLogs    ClickLog[]
+
+  @@unique([shortLinkId, tenantDomainId, destinationUrl])
+  @@index([tenantDomainId])
+  @@unique([id, tenantId])
+  @@map("short_link_domains")
+}
+
+model ClickLog {
+  id                String  @id @default(uuid())
+  shortLinkId       String?
+  domainId          String?
+  shortLinkDomainId String?
+  destinationUrl    String?
+  tenantId          String
+  entryHostname     String?
+
+  shortCode         String
+  destinationDomain String
+  httpStatus        Int    @default(302)
+
+  referrer  String?
+  userAgent String?
+
+  clickedAt       DateTime         @default(now())
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  shortLink       ShortLink?       @relation(fields: [shortLinkId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  domain          Domain?          @relation(fields: [domainId], references: [id], onDelete: SetNull)
+  shortLinkDomain ShortLinkDomain? @relation(fields: [shortLinkDomainId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  
+  @@index([shortLinkId, clickedAt])
+  @@index([domainId, clickedAt])
+  @@index([shortLinkDomainId, clickedAt])
+  @@index([shortCode])
+  @@map("click_logs")
+}
+
+model TrustPositifSettings {
+  id         String   @id @default("default")
+  timeoutMs  Int      @default(15000)
+  maxRetries Int      @default(3)
+  batchSize  Int      @default(5)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("trustpositif_settings")
+}
+
+model Tenant {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  domains          TenantDomain[]
+  shortenerDomains TenantShortenerDomain[]
+  shortLinks       ShortLink[]
+  nawalaSettings   NawalaSettings?
+  telegramSettings TelegramSettings?
+  clickLogs        ClickLog[]
+  shortLinkRoutes  ShortLinkRoute[]
+
+  @@index([isActive])
+  @@map("tenants")
+}
+
+model TenantDomain {
+  id        String       @id @default(uuid())
+  tenantId  String
+  domainId  String
+  isActive  Boolean      @default(true)
+  status    DomainStatus @default(ACTIVE)
+  deletedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  domain           Domain            @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  shortLinkDomains ShortLinkDomain[]
+
+  @@unique([tenantId, domainId])
+  @@unique([id, tenantId])
+  @@index([domainId])
+  @@index([tenantId, isActive])
+  @@index([tenantId, deletedAt])
+  @@map("tenant_domains")
+}
+
+model ShortenerDomain {
+  id         String   @id @default(uuid())
+  hostname   String   @unique
+  isShared   Boolean  @default(false)
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenants TenantShortenerDomain[]
+  routes  ShortLinkRoute[]
+
+  @@map("shortener_domains")
+}
+
+model TenantShortenerDomain {
+  id                String   @id @default(uuid())
+  tenantId          String
+  shortenerDomainId String
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  shortenerDomain ShortenerDomain  @relation(fields: [shortenerDomainId], references: [id], onDelete: Cascade)
+  routes          ShortLinkRoute[]
+
+  @@unique([id, tenantId, shortenerDomainId])
+  @@unique([tenantId, shortenerDomainId])
+  @@index([shortenerDomainId])
+  @@index([tenantId, isActive])
+  @@map("tenant_shortener_domains")
+}
+
+model ShortLinkRoute {
+  id                      String   @id @default(uuid())
+  tenantId                String
+  shortLinkId             String
+  shortenerDomainId       String
+  code                    String
+  tenantShortenerDomainId String
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  tenant                Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  shortLink             ShortLink             @relation(fields: [shortLinkId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  shortenerDomain       ShortenerDomain       @relation(fields: [shortenerDomainId], references: [id], onDelete: Restrict)
+  tenantShortenerDomain TenantShortenerDomain @relation(fields: [tenantShortenerDomainId, tenantId, shortenerDomainId], references: [id, tenantId, shortenerDomainId], onDelete: Restrict)
+
+  @@unique([shortenerDomainId, code])
+  @@index([tenantId])
+  @@index([shortLinkId])
+  @@index([shortenerDomainId])
+  @@map("short_link_routes")
+}
