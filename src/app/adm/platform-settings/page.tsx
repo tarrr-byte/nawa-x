@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -135,212 +134,162 @@ export default function PlatformSettingsPage() {
     }
   }
 
-  const fieldStyle = {
-    width: "100%",
-    height: 42,
-    padding: "0 12px",
-    border: "1px solid #e2e8f0",
-    borderRadius: 8,
-    background: "#fff",
-    color: "#172033",
-    fontSize: 13,
-    outline: "none",
-  } as const;
-
-  const labelStyle = {
-    display: "block",
-    marginBottom: 8,
-    color: "#344054",
-    fontSize: 13,
-    fontWeight: 600,
-  } as const;
-
   return (
     <MasterShell>
-      <div className="page-content">
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow">MASTER CONTROL PANEL</div>
-            <h1>Platform Settings</h1>
-            <p>
-              Manage global TrustPositif connection and processing settings.
-            </p>
-          </div>
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">MASTER CONTROL PANEL</div>
+          <h1>Platform Settings</h1>
+          <p>
+            Manage global TrustPositif connection and processing settings.
+          </p>
         </div>
-
-        {loading ? (
-          <div className="panel" style={{ padding: 24 }}>
-            <p style={{ color: "#8994a7", fontSize: 13 }}>
-              Loading platform settings...
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={handleSave}>
-            <section className="panel">
-              <div className="panel-header">
-                <div>
-                  <h2>TrustPositif Configuration</h2>
-                  <p>
-                    These settings apply globally to all tenants.
-                  </p>
-                </div>
-                <span className="icon-blue stat-icon">⚙</span>
-              </div>
-
-              <div style={{ padding: "0 20px 24px" }}>
-                <div style={{ marginBottom: 22 }}>
-                  <label style={labelStyle} htmlFor="trustpositif-url">
-                    TrustPositif API URL
-                  </label>
-                  <input
-                    id="trustpositif-url"
-                    type="text"
-                    value={settings.url}
-                    readOnly
-                    style={{
-                      ...fieldStyle,
-                      background: "#f6f8fc",
-                      color: "#8490a5",
-                      cursor: "not-allowed",
-                    }}
-                  />
-                  <p
-                    style={{
-                      margin: "7px 0 0",
-                      color: "#8994a7",
-                      fontSize: 11,
-                    }}
-                  >
-                    API URL is managed through server environment configuration.
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                    gap: 20,
-                  }}
-                >
-                  <div>
-                    <label style={labelStyle} htmlFor="timeout-ms">
-                      Request Timeout (ms)
-                    </label>
-                    <input
-                      id="timeout-ms"
-                      type="number"
-                      min={1000}
-                      max={120000}
-                      step={1000}
-                      value={settings.timeoutMs}
-                      onChange={(event) =>
-                        updateField("timeoutMs", event.target.value)
-                      }
-                      style={fieldStyle}
-                    />
-                    <p style={{ margin: "7px 0 0", color: "#8994a7", fontSize: 11 }}>
-                      Minimum 1000 ms, maximum 120000 ms.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label style={labelStyle} htmlFor="max-retries">
-                      Maximum Retries
-                    </label>
-                    <input
-                      id="max-retries"
-                      type="number"
-                      min={1}
-                      max={3}
-                      step={1}
-                      value={settings.maxRetries}
-                      onChange={(event) =>
-                        updateField("maxRetries", event.target.value)
-                      }
-                      style={fieldStyle}
-                    />
-                    <p style={{ margin: "7px 0 0", color: "#8994a7", fontSize: 11 }}>
-                      Number of retry attempts, from 1 to 3.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label style={labelStyle} htmlFor="batch-size">
-                      Batch Size
-                    </label>
-                    <input
-                      id="batch-size"
-                      type="number"
-                      min={1}
-                      max={100}
-                      step={1}
-                      value={settings.batchSize}
-                      onChange={(event) =>
-                        updateField("batchSize", event.target.value)
-                      }
-                      style={fieldStyle}
-                    />
-                    <p style={{ margin: "7px 0 0", color: "#8994a7", fontSize: 11 }}>
-                      Allowed range: 1 to 100.
-                    </p>
-                  </div>
-                </div>
-
-                {error && (
-                  <div
-                    style={{
-                      marginTop: 20,
-                      padding: 12,
-                      borderRadius: 8,
-                      background: "#fff1f0",
-                      color: "#c0392b",
-                      fontSize: 12,
-                    }}
-                  >
-                    {error}
-                  </div>
-                )}
-
-                {success && (
-                  <div
-                    style={{
-                      marginTop: 20,
-                      padding: 12,
-                      borderRadius: 8,
-                      background: "#ecfdf3",
-                      color: "#16834a",
-                      fontSize: 12,
-                    }}
-                  >
-                    {success}
-                  </div>
-                )}
-
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "flex-end",
-                    marginTop: 24,
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="button-primary"
-                    disabled={saving}
-                  >
-                    {saving ? "Saving..." : "Save Settings"}
-                  </button>
-                </div>
-              </div>
-            </section>
-          </form>
-        )}
-
-        <footer className="page-footer">
-          <span>NAWA-X PLATFORM</span>
-          <span>Master Administration</span>
-        </footer>
       </div>
+
+      {loading ? (
+        <div className="panel platform-loading">
+          <p>Loading platform settings...</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSave}>
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>TrustPositif Configuration</h2>
+                <p>
+                  These settings apply globally to all tenants.
+                </p>
+              </div>
+              <span className="icon-blue stat-icon">⚙</span>
+            </div>
+
+            <div className="platform-settings-content">
+              <div className="platform-url-field">
+                <label
+                  className="platform-field-label"
+                  htmlFor="trustpositif-url"
+                >
+                  TrustPositif API URL
+                </label>
+
+                <input
+                  id="trustpositif-url"
+                  type="text"
+                  value={settings.url}
+                  readOnly
+                  className="platform-input platform-input-readonly"
+                />
+
+                <p className="platform-field-help">
+                  API URL is managed through server environment configuration.
+                </p>
+              </div>
+
+              <div className="platform-settings-grid">
+                <div>
+                  <label
+                    className="platform-field-label"
+                    htmlFor="timeout-ms"
+                  >
+                    Request Timeout (ms)
+                  </label>
+
+                  <input
+                    id="timeout-ms"
+                    type="number"
+                    min={1000}
+                    max={120000}
+                    step={1000}
+                    value={settings.timeoutMs}
+                    onChange={(event) =>
+                      updateField("timeoutMs", event.target.value)
+                    }
+                    className="platform-input"
+                  />
+
+                  <p className="platform-field-help">
+                    Minimum 1000 ms, maximum 120000 ms.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    className="platform-field-label"
+                    htmlFor="max-retries"
+                  >
+                    Maximum Retries
+                  </label>
+
+                  <input
+                    id="max-retries"
+                    type="number"
+                    min={1}
+                    max={3}
+                    step={1}
+                    value={settings.maxRetries}
+                    onChange={(event) =>
+                      updateField("maxRetries", event.target.value)
+                    }
+                    className="platform-input"
+                  />
+
+                  <p className="platform-field-help">
+                    Number of retry attempts, from 1 to 3.
+                  </p>
+                </div>
+
+                <div>
+                  <label
+                    className="platform-field-label"
+                    htmlFor="batch-size"
+                  >
+                    Batch Size
+                  </label>
+
+                  <input
+                    id="batch-size"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={1}
+                    value={settings.batchSize}
+                    onChange={(event) =>
+                      updateField("batchSize", event.target.value)
+                    }
+                    className="platform-input"
+                  />
+
+                  <p className="platform-field-help">
+                    Allowed range: 1 to 100.
+                  </p>
+                </div>
+              </div>
+
+              {error && (
+                <div className="platform-feedback platform-feedback-error">
+                  {error}
+                </div>
+              )}
+
+              {success && (
+                <div className="platform-feedback platform-feedback-success">
+                  {success}
+                </div>
+              )}
+
+              <div className="platform-settings-actions">
+                <button
+                  type="submit"
+                  className="button-primary"
+                  disabled={saving}
+                >
+                  {saving ? "Saving..." : "Save Settings"}
+                </button>
+              </div>
+            </div>
+          </section>
+        </form>
+      )}
     </MasterShell>
   );
 }

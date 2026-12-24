@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/prisma";
 import { hashPassword } from "../../../../../lib/auth";
@@ -8,10 +7,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function PATCH(
-  request: Request,
-  context: RouteContext
-) {
+export async function PATCH(request: Request, context: RouteContext) {
   try {
     if (!(await isMasterAuthenticated())) {
       return NextResponse.json(
@@ -19,7 +15,7 @@ export async function PATCH(
           success: false,
           message: "Unauthorized. Master access required.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -37,7 +33,7 @@ export async function PATCH(
           success: false,
           message: "User account not found.",
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -57,7 +53,7 @@ export async function PATCH(
             success: false,
             message: "Name must be between 1 and 100 characters.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -67,16 +63,13 @@ export async function PATCH(
     if (body.email !== undefined) {
       const email = String(body.email).trim().toLowerCase();
 
-      if (
-        email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ) {
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return NextResponse.json(
           {
             success: false,
             message: "Invalid email address.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -90,7 +83,7 @@ export async function PATCH(
             success: false,
             message: "isActive must be a boolean.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -98,16 +91,13 @@ export async function PATCH(
     }
 
     if (body.password !== undefined) {
-      if (
-        typeof body.password !== "string" ||
-        body.password.length < 8
-      ) {
+      if (typeof body.password !== "string" || body.password.length < 8) {
         return NextResponse.json(
           {
             success: false,
             message: "Password must be at least 8 characters.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -120,7 +110,7 @@ export async function PATCH(
           success: false,
           message: "No valid fields provided for update.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -154,7 +144,7 @@ export async function PATCH(
           success: false,
           message: "Email is already in use.",
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -165,15 +155,12 @@ export async function PATCH(
         success: false,
         message: "Unable to update user account.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  context: RouteContext
-) {
+export async function DELETE(_request: Request, context: RouteContext) {
   try {
     if (!(await isMasterAuthenticated())) {
       return NextResponse.json(
@@ -181,7 +168,7 @@ export async function DELETE(
           success: false,
           message: "Unauthorized. Master access required.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -198,7 +185,7 @@ export async function DELETE(
           success: false,
           message: "User account not found.",
         },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -223,7 +210,7 @@ export async function DELETE(
           message:
             "User cannot be deleted because related records still exist. Deactivate the account instead.",
         },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -234,7 +221,7 @@ export async function DELETE(
         success: false,
         message: "Unable to delete user account.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

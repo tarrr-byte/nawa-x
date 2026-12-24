@@ -1,6 +1,5 @@
-
 "use client";
-
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import MasterShell from "../master-shell";
 
@@ -28,6 +27,8 @@ export default function UsersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [deleteTarget, setDeleteTarget] = useState<UserAccount | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -44,7 +45,7 @@ export default function UsersPage() {
       setUsers(result.data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to fetch user accounts."
+        err instanceof Error ? err.message : "Unable to fetch user accounts.",
       );
     } finally {
       setLoading(false);
@@ -123,7 +124,7 @@ export default function UsersPage() {
       await loadUsers();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to save user account."
+        err instanceof Error ? err.message : "Unable to save user account.",
       );
     } finally {
       setSaving(false);
@@ -151,25 +152,25 @@ export default function UsersPage() {
       await loadUsers();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to update user status."
+        err instanceof Error ? err.message : "Unable to update user status.",
       );
     }
   }
 
-  async function deleteUser(user: UserAccount) {
-    if (
-      !window.confirm(
-        `Delete user "${user.name}"? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
-
+  function requestDeleteUser(user: UserAccount) {
     setError("");
     setMessage("");
+    setDeleteTarget(user);
+  }
+
+  async function deleteUser() {
+    if (!deleteTarget || deleting) return;
+
+    setDeleting(true);
+    setError("");
 
     try {
-      const response = await fetch(`/api/master/tenants/${user.id}`, {
+      const response = await fetch(`/api/master/tenants/${deleteTarget.id}`, {
         method: "DELETE",
       });
 
@@ -179,320 +180,312 @@ export default function UsersPage() {
         throw new Error(result.message || "Unable to delete user account.");
       }
 
+      setDeleteTarget(null);
       setMessage(result.message || "User account deleted.");
       await loadUsers();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to delete user account."
+        err instanceof Error ? err.message : "Unable to delete user account.",
       );
+    } finally {
+      setDeleting(false);
     }
   }
 
   return (
     <MasterShell>
-      <div className="page-content">
-        <div className="page-heading">
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">ACCOUNT MANAGEMENT</div>
+          <h1>Users</h1>
+          <p>Manage user accounts and access to the Nawa-X platform.</p>
+        </div>
+
+        <button type="button" className="button-primary" onClick={openAddModal}>
+          + Add User
+        </button>
+      </div>
+
+      <section className="panel">
+        <div className="panel-header">
           <div>
-            <div className="eyebrow">ACCOUNT MANAGEMENT</div>
-            <h1>Users</h1>
-            <p>Manage user accounts and access to the Nawa-X platform.</p>
+            <h2>User Accounts</h2>
+            <p>{users.length} registered accounts</p>
           </div>
 
           <button
             type="button"
-            className="button-primary"
-            onClick={openAddModal}
+            className="button-secondary"
+            onClick={() => void loadUsers()}
+            disabled={loading}
           >
-            + Add User
+            ↻ Refresh
           </button>
         </div>
 
-        {error && (
-          <div className="panel" style={{ color: "#d9534f", marginBottom: 16 }}>
-            {error}
+        {loading ? (
+          <div className="coming-soon">Loading user accounts...</div>
+        ) : users.length === 0 ? (
+          <div className="coming-soon">
+            No user accounts yet. Click Add User to create one.
           </div>
-        )}
+        ) : (
+          <div className="users-table-wrapper">
+            <table className="users-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th className="users-cell-right">Actions</th>
+                </tr>
+              </thead>
 
-        {message && (
-          <div className="panel" style={{ color: "#16845b", marginBottom: 16 }}>
-            {message}
-          </div>
-        )}
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.id}>
+                    <td>
+                      <strong>{user.name}</strong>
+                    </td>
+                    <td>{user.email}</td>
+                    <td>
+                      <span
+                        className={
+                          user.isActive
+                            ? "users-status users-status-active"
+                            : "users-status users-status-inactive"
+                        }
+                      >
+                        {user.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td>{new Date(user.createdAt).toLocaleDateString()}</td>
+                    <td className="users-cell-right">
+                      <div className="users-actions">
+                        <button
+                          type="button"
+                          className="users-icon-button users-edit-icon"
+                          onClick={() => openEditModal(user)}
+                          title="Edit User"
+                          aria-label={`Edit ${user.name}`}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                          </svg>
+                        </button>
 
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <h2>User Accounts</h2>
-              <p>{users.length} registered accounts</p>
-            </div>
+                        <button
+                          type="button"
+                          className={`users-icon-button ${
+                            user.isActive
+                              ? "users-power-active"
+                              : "users-power-inactive"
+                          }`}
+                          onClick={() => void toggleStatus(user)}
+                          title={
+                            user.isActive ? "Deactivate User" : "Activate User"
+                          }
+                          aria-label={
+                            user.isActive ? "Deactivate User" : "Activate User"
+                          }
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2v10" />
+                            <path d="M18.4 5.6a9 9 0 1 1-12.8 0" />
+                          </svg>
+                        </button>
 
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => void loadUsers()}
-              disabled={loading}
-            >
-              ↻ Refresh
-            </button>
-          </div>
-
-          {loading ? (
-            <div className="coming-soon">Loading user accounts...</div>
-          ) : users.length === 0 ? (
-            <div className="coming-soon">
-              No user accounts yet. Click Add User to create one.
-            </div>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr>
-                    <th style={thStyle}>Name</th>
-                    <th style={thStyle}>Email</th>
-                    <th style={thStyle}>Status</th>
-                    <th style={thStyle}>Created</th>
-                    <th style={{ ...thStyle, textAlign: "right" }}>Actions</th>
+                        <button
+                          type="button"
+                          className="users-icon-button users-delete-icon"
+                          onClick={() => requestDeleteUser(user)}
+                          title="Delete User"
+                          aria-label={`Delete ${user.name}`}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v5M14 11v5" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {users.map((user) => (
-                    <tr key={user.id}>
-                      <td style={tdStyle}>
-                        <strong>{user.name}</strong>
-                      </td>
-                      <td style={tdStyle}>{user.email}</td>
-                      <td style={tdStyle}>
-                        <span
-                          style={{
-                            color: user.isActive ? "#16845b" : "#d9534f",
-                            fontWeight: 600,
-                          }}
-                        >
-                          {user.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td style={tdStyle}>
-                        {new Date(user.createdAt).toLocaleDateString()}
-                      </td>
-                      <td style={{ ...tdStyle, textAlign: "right" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "flex-end",
-                            gap: 8,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <button
-                            type="button"
-                            className="button-secondary"
-                            onClick={() => openEditModal(user)}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="button-secondary"
-                            onClick={() => void toggleStatus(user)}
-                          >
-                            {user.isActive ? "Deactivate" : "Activate"}
-                          </button>
-                          <button
-                            type="button"
-                            className="button-secondary"
-                            style={{ color: "#d9534f" }}
-                            onClick={() => void deleteUser(user)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-      {modalOpen && (
-        <div
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeModal();
-          }}
-          style={overlayStyle}
-        >
-          <section
-            className="panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="user-modal-title"
-            style={modalStyle}
+      {modalOpen &&
+        createPortal(
+          <div
+            className="users-modal-overlay"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeModal();
+            }}
           >
-            <div className="panel-header">
-              <div>
-                <h2 id="user-modal-title">
-                  {editingId ? "Edit User" : "Add User"}
-                </h2>
-                <p>
-                  {editingId
-                    ? "Update account details and login credentials."
-                    : "Create a new user account for Nawa-X."}
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div style={{ display: "grid", gap: 16 }}>
-                <label style={fieldStyle}>
-                  <span>Name</span>
-                  <input
-                    value={form.name}
-                    onChange={(event) =>
-                      setForm({ ...form, name: event.target.value })
-                    }
-                    required
-                    maxLength={100}
-                    placeholder="Enter user name"
-                    style={inputStyle}
-                  />
-                </label>
-
-                <label style={fieldStyle}>
-                  <span>Email</span>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={(event) =>
-                      setForm({ ...form, email: event.target.value })
-                    }
-                    required
-                    maxLength={254}
-                    placeholder="user@example.com"
-                    autoComplete="email"
-                    style={inputStyle}
-                  />
-                </label>
-
-                <label style={fieldStyle}>
-                  <span>
-                    Password {editingId ? "(Leave blank to keep current)" : ""}
-                  </span>
-                  <input
-                    type="password"
-                    value={form.password}
-                    onChange={(event) =>
-                      setForm({ ...form, password: event.target.value })
-                    }
-                    required={!editingId}
-                    minLength={8}
-                    autoComplete="new-password"
-                    placeholder={
-                      editingId ? "Optional new password" : "Minimum 8 characters"
-                    }
-                    style={inputStyle}
-                  />
-                </label>
+            <section
+              className="panel users-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="user-modal-title"
+            >
+              <div className="panel-header">
+                <div>
+                  <h2 id="user-modal-title">
+                    {editingId ? "Edit User" : "Add User"}
+                  </h2>
+                  <p>
+                    {editingId
+                      ? "Update account details and login credentials."
+                      : "Create a new user account for Nawa-X."}
+                  </p>
+                </div>
               </div>
 
-              {error && (
-                <p style={{ color: "#d9534f", marginTop: 14, fontSize: 13 }}>
-                  {error}
-                </p>
-              )}
+              <form onSubmit={handleSubmit}>
+                <div className="users-form-fields">
+                  <label className="users-field">
+                    <span>Name</span>
+                    <input
+                      value={form.name}
+                      onChange={(event) =>
+                        setForm({ ...form, name: event.target.value })
+                      }
+                      required
+                      maxLength={100}
+                      placeholder="Enter user name"
+                    />
+                  </label>
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  marginTop: 24,
-                }}
-              >
+                  <label className="users-field">
+                    <span>Email</span>
+                    <input
+                      type="email"
+                      value={form.email}
+                      onChange={(event) =>
+                        setForm({ ...form, email: event.target.value })
+                      }
+                      required
+                      maxLength={254}
+                      placeholder="user@example.com"
+                      autoComplete="email"
+                    />
+                  </label>
+
+                  <label className="users-field">
+                    <span>
+                      Password{" "}
+                      {editingId ? "(Leave blank to keep current)" : ""}
+                    </span>
+                    <input
+                      type="password"
+                      value={form.password}
+                      onChange={(event) =>
+                        setForm({ ...form, password: event.target.value })
+                      }
+                      required={!editingId}
+                      minLength={8}
+                      autoComplete="new-password"
+                      placeholder={
+                        editingId
+                          ? "Optional new password"
+                          : "Minimum 8 characters"
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="users-modal-actions">
+                  <button
+                    type="button"
+                    className="button-secondary"
+                    onClick={closeModal}
+                    disabled={saving}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="button-primary"
+                    disabled={saving}
+                  >
+                    {saving
+                      ? "Saving..."
+                      : editingId
+                        ? "Save Changes"
+                        : "Create User"}
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>,
+          document.body,
+        )}
+
+      {deleteTarget &&
+        createPortal(
+          <div
+            className="users-delete-overlay"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !deleting) {
+                setDeleteTarget(null);
+              }
+            }}
+          >
+            <section
+              className="users-delete-modal"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-modal-title"
+              aria-describedby="delete-modal-description"
+            >
+              <div className="users-delete-icon-circle">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="m19 6-1 14H6L5 6" />
+                  <path d="M10 11v5M14 11v5" />
+                </svg>
+              </div>
+
+              <h2 id="delete-modal-title">Delete User?</h2>
+
+              <p id="delete-modal-description">
+                Are you sure you want to delete{" "}
+                <strong>{deleteTarget.name}</strong>? This action cannot be
+                undone.
+              </p>
+
+              <div className="users-delete-modal-actions">
                 <button
                   type="button"
-                  className="button-secondary"
-                  onClick={closeModal}
-                  disabled={saving}
+                  className="users-delete-cancel"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={deleting}
                 >
                   Cancel
                 </button>
+
                 <button
-                  type="submit"
-                  className="button-primary"
-                  disabled={saving}
+                  type="button"
+                  className="users-delete-confirm"
+                  onClick={() => void deleteUser()}
+                  disabled={deleting}
                 >
-                  {saving
-                    ? "Saving..."
-                    : editingId
-                      ? "Save Changes"
-                      : "Create User"}
+                  {deleting ? "Deleting..." : "Delete User"}
                 </button>
               </div>
-            </form>
-          </section>
-        </div>
-      )}
+            </section>
+          </div>,
+          document.body,
+        )}
     </MasterShell>
   );
 }
-
-const thStyle: React.CSSProperties = {
-  padding: "14px 12px",
-  textAlign: "left",
-  fontSize: 12,
-  color: "var(--muted)",
-  borderBottom: "1px solid var(--border)",
-  whiteSpace: "nowrap",
-};
-
-const tdStyle: React.CSSProperties = {
-  padding: "16px 12px",
-  borderBottom: "1px solid var(--border)",
-  fontSize: 13,
-  verticalAlign: "middle",
-};
-
-const overlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 1000,
-  background: "rgba(15, 23, 42, 0.45)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 20,
-};
-
-const modalStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: 400,
-  maxHeight: "90vh",
-  overflowY: "auto",
-  padding: 15,
-  borderRadius: 16,
-  background: "#ffffff",
-  boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
-};
-
-const fieldStyle: React.CSSProperties = {
-  display: "grid",
-  gap: 9,
-  fontSize: 13,
-  fontWeight: 600,
-  color: "#344054",
-};
-
-const inputStyle: React.CSSProperties = {
-  boxSizing: "border-box",
-  width: "100%",
-  height: 38,
-  padding: "0 14px",
-  border: "1px solid #e2e8f0",
-  borderRadius: 10,
-  background: "#f8fafc",
-  color: "#172033",
-  outline: "none",
-  fontSize: 14,
-};

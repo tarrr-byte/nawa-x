@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken } from "./lib/auth";
 
@@ -12,9 +11,7 @@ const PUBLIC_PATHS = [
   "/api/auth/logout",
 ];
 
-const MASTER_ONLY_API_PATHS = [
-  "/api/trustpositif-config",
-];
+const MASTER_ONLY_API_PATHS = ["/api/trustpositif-config"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -28,8 +25,8 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(
         new URL(
           session.role === "MASTER" ? "/adm/dashboard" : "/",
-          request.url
-        )
+          request.url,
+        ),
       );
     }
 
@@ -37,8 +34,8 @@ export function proxy(request: NextRequest) {
       return NextResponse.redirect(
         new URL(
           session.role === "MASTER" ? "/adm/dashboard" : "/",
-          request.url
-        )
+          request.url,
+        ),
       );
     }
 
@@ -60,7 +57,7 @@ export function proxy(request: NextRequest) {
           success: false,
           message: "Unauthorized. Please log in.",
         },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -81,7 +78,7 @@ export function proxy(request: NextRequest) {
           success: false,
           message: "Forbidden. Master access required.",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -91,7 +88,7 @@ export function proxy(request: NextRequest) {
           success: false,
           message: "Forbidden. Tenant access required.",
         },
-        { status: 403 }
+        { status: 403 },
       );
     }
 
@@ -109,9 +106,7 @@ export function proxy(request: NextRequest) {
 
   // Keep Master sessions inside the Master area.
   if (session.role === "MASTER") {
-    return NextResponse.redirect(
-      new URL("/adm/dashboard", request.url)
-    );
+    return NextResponse.redirect(new URL("/adm/dashboard", request.url));
   }
 
   return NextResponse.next();
@@ -119,6 +114,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|gif|ico)$).*)",
   ],
 };

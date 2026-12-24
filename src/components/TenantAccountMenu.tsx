@@ -1,7 +1,8 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import "./TenantAccountMenu.css";
 
 type TenantProfile = {
   name: string;
@@ -12,12 +13,18 @@ export default function TenantAccountMenu() {
   const [profile, setProfile] = useState<TenantProfile | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -25,6 +32,7 @@ export default function TenantAccountMenu() {
         const response = await fetch("/api/auth/me", {
           cache: "no-store",
         });
+
         const result = await response.json();
 
         if (response.ok && result.success) {
@@ -43,6 +51,7 @@ export default function TenantAccountMenu() {
       const response = await fetch("/api/auth/logout", {
         method: "POST",
       });
+
       const result = await response.json();
 
       if (!response.ok || !result.success) {
@@ -51,9 +60,7 @@ export default function TenantAccountMenu() {
 
       window.location.assign("/login");
     } catch (err) {
-      alert(
-        err instanceof Error ? err.message : "Unable to log out."
-      );
+      alert(err instanceof Error ? err.message : "Unable to log out.");
     }
   }
 
@@ -107,263 +114,387 @@ export default function TenantAccountMenu() {
       }, 1200);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to change password."
+        err instanceof Error ? err.message : "Unable to change password.",
       );
     } finally {
       setSaving(false);
     }
   }
 
-  const initial = profile?.name?.trim().charAt(0).toUpperCase() || "U";
+  function openPasswordModal() {
+    setMenuOpen(false);
+    setError("");
+    setSuccess("");
+    setModalOpen(true);
+  }
 
   return (
-    <div style={{ position: "relative" }}>
-      <button
-        type="button"
-        onClick={() => setMenuOpen((value) => !value)}
-        aria-expanded={menuOpen}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "4px 8px",
-          border: "1px solid transparent",
-          borderRadius: 10,
-          background: menuOpen ? "#f4f6fb" : "transparent",
-          cursor: "pointer",
-          color: "#27334a",
-          textAlign: "left",
-        }}
-      >
-        <span
-          className="avatar"
-          style={{ flexShrink: 0 }}
+    <>
+      <div className="tenant-account">
+        <button
+          type="button"
+          className={`tenant-account-trigger ${menuOpen ? "is-open" : ""}`}
+          onClick={() => setMenuOpen((value) => !value)}
+          aria-expanded={menuOpen}
         >
-          {initial}
-        </span>
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <strong
-            style={{
-              fontSize: 12,
-              maxWidth: 145,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {profile?.name || "Loading..."}
-          </strong>
-          <span style={{ color: "#8994a7", fontSize: 10 }}>
+          <span className="tenant-profile-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle
+                cx="12"
+                cy="8"
+                r="3.5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+              <path
+                d="M5 20c.7-3.5 3.3-5.5 7-5.5s6.3 2 7 5.5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </svg>
           </span>
-        </span>
-        <span style={{ color: "#8994a7", fontSize: 11 }}>⌄</span>
-      </button>
 
-      {menuOpen && (
-        <>
-          <button
-            type="button"
-            aria-label="Close account menu"
-            onClick={() => setMenuOpen(false)}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 20,
-              border: 0,
-              background: "transparent",
-              cursor: "default",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: "calc(100% + 9px)",
-              right: 0,
-              zIndex: 21,
-              width: 230,
-              padding: 8,
-              border: "1px solid #e5e9f0",
-              borderRadius: 12,
-              background: "#fff",
-              boxShadow: "0 12px 35px rgba(25, 40, 70, .14)",
-            }}
+          <span className="tenant-account-info">
+            <strong>{profile?.name || "Loading..."}</strong>
+            <span>Workspace account</span>
+          </span>
+
+          <svg
+            className={`tenant-chevron ${menuOpen ? "rotated" : ""}`}
+            viewBox="0 0 24 24"
+            fill="none"
           >
-            <div style={{ padding: "10px 11px", borderBottom: "1px solid #edf0f5" }}>
-              <strong style={{ display: "block", fontSize: 12, color: "#27334a" }}>
-                {profile?.name || "Tenant"}
-              </strong>
-            </div>
+            <path
+              d="m7 10 5 5 5-5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
 
+        {menuOpen && (
+          <>
             <button
               type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setError("");
-                setSuccess("");
-                setModalOpen(true);
-              }}
-              style={menuItemStyle}
-            >
-              Change Password
-            </button>
+              className="tenant-menu-backdrop"
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close account menu"
+            />
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{ ...menuItemStyle, color: "#d04444" }}
-            >
-             Log Out
-            </button>
-          </div>
-        </>
-      )}
+            <div className="tenant-dropdown">
+              <div className="tenant-dropdown-profile">
+                <span className="tenant-dropdown-icon">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle
+                      cx="12"
+                      cy="8"
+                      r="3.5"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    />
+                    <path
+                      d="M5 20c.7-3.5 3.3-5.5 7-5.5s6.3 2 7 5.5"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
 
-      {modalOpen && (
-        <div
-          onClick={() => {
-            if (!saving) setModalOpen(false);
-          }}
-          style={overlayStyle}
-        >
+                <div>
+                  <strong>{profile?.name || "Tenant"}</strong>
+                  <span>{profile?.email || "Workspace account"}</span>
+                </div>
+              </div>
+
+              <div className="tenant-dropdown-divider" />
+
+              <button
+                type="button"
+                className="tenant-dropdown-item"
+                onClick={openPasswordModal}
+              >
+                <span className="tenant-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <rect
+                      x="4"
+                      y="10"
+                      width="16"
+                      height="11"
+                      rx="2.5"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                    />
+                    <path
+                      d="M8 10V7a4 4 0 0 1 8 0v3"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+
+                <span className="tenant-item-content">
+                  <strong>Change Password</strong>
+                  <small>Update your account security</small>
+                </span>
+
+                <svg
+                  className="tenant-item-arrow"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <path
+                    d="m9 18 6-6-6-6"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+
+              <div className="tenant-dropdown-divider" />
+
+              <button
+                type="button"
+                className="tenant-dropdown-item tenant-logout"
+                onClick={handleLogout}
+              >
+                <span className="tenant-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M10 17l5-5-5-5M15 12H3"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M12 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </span>
+
+                <span className="tenant-item-content">
+                  <strong>Log Out</strong>
+                  <small>Sign out of your account</small>
+                </span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {modalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="change-password-title"
-            onClick={(event) => event.stopPropagation()}
-            style={modalStyle}
+            className="password-modal-overlay"
+            onClick={() => {
+              if (!saving) setModalOpen(false);
+            }}
           >
-            <div style={{ marginBottom: 22 }}>
-              <h2 id="change-password-title" style={{ margin: 0, fontSize: 19, color: "#27334a" }}>
-                Change Password
-              </h2>
-              <p style={{ margin: "7px 0 0", color: "#8994a7", fontSize: 12 }}>
-                Update your account password.
-              </p>
+            <div
+              className="password-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="change-password-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="password-modal-header">
+                <button
+                  type="button"
+                  className="password-modal-close"
+                  onClick={() => {
+                    if (!saving) setModalOpen(false);
+                  }}
+                  disabled={saving}
+                  aria-label="Close modal"
+                >
+                  ×
+                </button>
+
+                <h2 id="change-password-title">Change Password</h2>
+                <p>
+                  Keep your account secure by updating your password regularly.
+                </p>
+              </div>
+
+              <div className="password-modal-body">
+                <PasswordField
+                  label="Current Password"
+                  value={currentPassword}
+                  onChange={setCurrentPassword}
+                  visible={showCurrent}
+                  onToggle={() => setShowCurrent((value) => !value)}
+                  disabled={saving}
+                  autoComplete="current-password"
+                />
+
+                <div className="password-field-separator" />
+
+                <PasswordField
+                  label="New Password"
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  visible={showNew}
+                  onToggle={() => setShowNew((value) => !value)}
+                  disabled={saving}
+                  autoComplete="new-password"
+                />
+
+                <PasswordField
+                  label="Confirm New Password"
+                  value={confirmPassword}
+                  onChange={setConfirmPassword}
+                  visible={showConfirm}
+                  onToggle={() => setShowConfirm((value) => !value)}
+                  disabled={saving}
+                  autoComplete="new-password"
+                />
+
+                <div className="password-requirement">
+                  <span className="requirement-dot" />
+                  Password must contain at least 8 characters.
+                </div>
+
+                {error && (
+                  <div className="password-message password-error">
+                    <span>!</span>
+                    {error}
+                  </div>
+                )}
+
+                {success && (
+                  <div className="password-message password-success">
+                    <span>✓</span>
+                    {success}
+                  </div>
+                )}
+              </div>
+
+              <div className="password-modal-footer">
+                <button
+                  type="button"
+                  className="password-cancel-button"
+                  onClick={() => setModalOpen(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="password-save-button"
+                  onClick={handleChangePassword}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <>
+                      <span className="password-spinner" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      Save Password
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M5 12h14m-6-6 6 6-6 6"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-
-            <div style={fieldGroupStyle}>
-              <label style={labelStyle}>Current Password</label>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                style={inputStyle}
-                disabled={saving}
-              />
-            </div>
-
-            <div style={fieldGroupStyle}>
-              <label style={labelStyle}>New Password</label>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                style={inputStyle}
-                disabled={saving}
-              />
-            </div>
-
-            <div style={fieldGroupStyle}>
-              <label style={labelStyle}>Confirm New Password</label>
-              <input
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                style={inputStyle}
-                disabled={saving}
-              />
-            </div>
-
-            {error && (
-              <p style={{ color: "#d04444", fontSize: 12 }}>{error}</p>
-            )}
-
-            {success && (
-              <p style={{ color: "#168653", fontSize: 12 }}>{success}</p>
-            )}
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 9, marginTop: 22 }}>
-              <button
-                type="button"
-                className="button-secondary"
-                onClick={() => setModalOpen(false)}
-                disabled={saving}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="button-primary"
-                onClick={handleChangePassword}
-                disabled={saving}
-              >
-                {saving ? "Saving..." : "Save Password"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
-const menuItemStyle: React.CSSProperties = {
-  display: "block",
-  width: "100%",
-  padding: "11px",
-  border: 0,
-  borderRadius: 7,
-  background: "transparent",
-  color: "#39465c",
-  textAlign: "left",
-  fontSize: 12,
-  cursor: "pointer",
-};
+function PasswordField({
+  label,
+  value,
+  onChange,
+  visible,
+  onToggle,
+  disabled,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  visible: boolean;
+  onToggle: () => void;
+  disabled: boolean;
+  autoComplete: string;
+}) {
+  return (
+    <div className="password-field">
+      <label>{label}</label>
 
-const overlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 100,
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 18,
-  background: "rgba(15, 23, 42, .45)",
-};
+      <div className="password-input-wrap">
+        <input
+          type={visible ? "text" : "password"}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="Enter password"
+          disabled={disabled}
+        />
 
-const modalStyle: React.CSSProperties = {
-  width: "100%",
-  maxWidth: 420,
-  padding: 26,
-  borderRadius: 14,
-  background: "#fff",
-  boxShadow: "0 20px 60px rgba(0, 0, 0, .18)",
-};
-
-const fieldGroupStyle: React.CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 7,
-  marginBottom: 15,
-};
-
-const labelStyle: React.CSSProperties = {
-  color: "#536078",
-  fontSize: 12,
-  fontWeight: 600,
-};
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  height: 42,
-  padding: "0 12px",
-  border: "1px solid #dce2ec",
-  borderRadius: 8,
-  outline: "none",
-  color: "#27334a",
-  background: "#fff",
-  fontSize: 13,
-};
+        <button
+          type="button"
+          className="password-eye"
+          onClick={onToggle}
+          aria-label={visible ? "Hide password" : "Show password"}
+        >
+          {visible ? (
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.5 5.2 9 7-.2.7-.8 1.7-1.7 2.7M6.2 6.2C3.8 7.7 2.4 10.4 3 12c.5 1.8 3.8 7 9 7 1.4 0 2.7-.4 3.8-1"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 12s3.3-7 9-7 9 7 9 7-3.3 7-9 7-9-7-9-7Z"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r="3"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              />
+            </svg>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
