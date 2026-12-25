@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import DomainsView from "./domains-view";
 import NawalaHistoryView from "./nawala-history-view";
@@ -163,6 +164,7 @@ export default function Home() {
   const [total, setTotal] = useState(0);
   const [settings, setSettings] = useState<NawalaSettings | null>(null);
   const [automationSaving, setAutomationSaving] = useState(false);
+  const [showAutomationModal, setShowAutomationModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
@@ -209,14 +211,6 @@ export default function Home() {
 
     const nextEnabled = !settings.enabled;
 
-    const confirmed = window.confirm(
-      nextEnabled
-        ? "Start automatic Nawala checking?"
-        : "Stop automatic Nawala checking?",
-    );
-
-    if (!confirmed) return;
-
     setAutomationSaving(true);
 
     try {
@@ -240,6 +234,7 @@ export default function Home() {
       }
 
       setSettings(result.data);
+      setShowAutomationModal(false);
     } catch (err) {
       alert(
         err instanceof Error
@@ -305,6 +300,7 @@ export default function Home() {
             ×
           </button>
         </div>
+        <div className="sidebar-section-label">MAIN MENU</div>
 
         <nav className="nav-list">
           {navigation.map((item) => (
@@ -378,7 +374,6 @@ export default function Home() {
             <>
               <div className="page-heading">
                 <div>
-                  
                   <h1>Dashboard</h1>
                   <p>Monitor and manage your domain infrastructure.</p>
                 </div>
@@ -551,7 +546,7 @@ export default function Home() {
                     </div>
                     <button
                       className="panel-action"
-                      onClick={handleToggleAutomation}
+                      onClick={() => setShowAutomationModal(true)}
                       disabled={automationSaving || !settings}
                     >
                       {automationSaving
@@ -660,6 +655,58 @@ export default function Home() {
           </footer>
         </div>
       </main>
+
+      {showAutomationModal &&
+        createPortal(
+          <div
+            className="modal-overlay"
+            onClick={() => setShowAutomationModal(false)}
+          >
+            <div
+              className="confirm-modal"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="confirm-modal-icon">
+                <Icon name="activity" size={24} />
+              </div>
+
+              <h2>
+                {settings?.enabled ? "Stop Automation?" : "Start Automation?"}
+              </h2>
+
+              <p>
+                {settings?.enabled
+                  ? "Are you sure you want to stop automatic Nawala checking?"
+                  : "Are you sure you want to start automatic Nawala checking?"}
+              </p>
+
+              <div className="confirm-modal-actions">
+                <button
+                  type="button"
+                  className="button-secondary"
+                  onClick={() => setShowAutomationModal(false)}
+                  disabled={automationSaving}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="button-primary"
+                  onClick={handleToggleAutomation}
+                  disabled={automationSaving}
+                >
+                  {automationSaving
+                    ? "Processing..."
+                    : settings?.enabled
+                      ? "Yes, Stop"
+                      : "Yes, Start"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
