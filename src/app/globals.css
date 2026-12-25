@@ -339,21 +339,34 @@ button:disabled {
    Safe visual overrides: existing class names and layout
    contracts are preserved. No application logic is changed.
    ========================================================= */
-:root {color-scheme: light;--background: #f6f8fc;--foreground: #172033;--sidebar: #111827;--muted: #8490a5;--border: #e8edf4;--blue: #4169e1;
+:root {
   color-scheme: light;
+
+  /* Base colors */
   --background: #f4f7fc;
-  --foreground: #172238;
+  --foreground: #000000;
   --sidebar: #080f20;
-  --muted: #8290a7;
+  --surface: #ffffff;
   --border: #e7ecf4;
+
+  /* Typography */
+  --muted: #000000;
+  --text-primary: #111827;
+  --text-secondary: #212427;
+  --text-muted: #64748b;
+
+  /* Brand colors */
   --blue: #4778f5;
   --nx-cyan: #4ce5f2;
   --nx-violet: #9a78ff;
   --nx-ink: #0a1224;
-  --surface: #ffffff;
+
+  /* Shadows */
   --shadow-soft: 0 8px 28px rgba(22, 38, 68, 0.055);
   --shadow-card:
-    0 2px 5px rgba(22, 38, 68, 0.025), 0 12px 32px rgba(22, 38, 68, 0.045);
+    0 2px 5px rgba(22, 38, 68, 0.025),
+    0 12px 32px rgba(22, 38, 68, 0.045);
+    
 }
 
 html {
@@ -394,8 +407,13 @@ textarea:focus-visible {
 .app-shell {min-height: 100vh;
   background: var(--background);
 }
-.sidebar {width: 252px;position: fixed;inset: 0 auto 0 0;z-index: 30;display: flex;flex-direction: column;padding: 27px 17px 18px;background: var(--sidebar);color: #e5eaf3;
+.sidebar {
   width: 264px;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
   padding: 25px 16px 18px;
   background:
     radial-gradient(
@@ -409,6 +427,7 @@ textarea:focus-visible {
       transparent 34%
     ),
     linear-gradient(180deg, #0b1428 0%, #080f20 58%, #090f1d 100%);
+  color: #e5eaf3;
   border-right: 1px solid rgba(164, 190, 235, 0.1);
   box-shadow: 12px 0 38px rgba(9, 18, 37, 0.075);
 }
@@ -487,19 +506,29 @@ textarea:focus-visible {
     0 0 0 4px rgba(69, 214, 160, 0.12),
     0 0 13px rgba(69, 214, 160, 0.35);
 }
-.system-title {color: #e3e9f3;font-size: 11px;font-weight: 600;
-  color: #e6edfb;
+.system-title {
+  color: var(--foreground);
   font-size: 11px;
+  font-weight: 600;
 }
-.system-subtitle {margin-top: 4px;color: #8290a6;font-size: 10px;
-  color: #8292ae;
+.system-subtitle {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
 }
-.sidebar-version {display: flex;justify-content: space-between;padding: 19px 5px 0;color: #78869b;font-size: 9px;letter-spacing: 0.8px;
-  color: #71819d;
+.sidebar-version {
+  display: flex;
+  justify-content: space-between;
+  padding: 19px 5px 0;
+  color: var(--muted);
+  font-size: 9px;
   letter-spacing: 1px;
 }
-.sidebar-version span {color: #a3aec0;
-  color: #a9b8d1;
+.main-area {
+  min-height: 100vh;
+  margin-left: 264px;
+  min-width: 0;
+  background: var(--background);
 }
 
 .main-area {min-height: 100vh;margin-left: 252px;
@@ -716,7 +745,12 @@ textarea:focus {
     transform: translateY(0);
   }
 }
-.page-content {max-width: 1600px;margin: 0 auto;padding: 36px 38px 22px;padding: 34px 36px 26px;
+.page-content {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 34px 36px 26px;
   animation: nx-fade-up 0.28s ease both;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -728,16 +762,7 @@ textarea:focus {
     transition-duration: 0.01ms !important;
   }
 }
-
-
-
-
-
-
 /* NAWAX SIDEBAR BRAND */
-
-
-
 
 .sidebar-brand-footer {
   width: 100%;
@@ -748,7 +773,7 @@ textarea:focus {
 
 .sidebar-brand-version {
   color: #f1f5ff;
-  font-size: 17px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.5px;
 }
@@ -756,7 +781,7 @@ textarea:focus {
 .sidebar-brand-credit {
   margin-top: 9px;
   color: #8998b2;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.6px;
 }
@@ -772,11 +797,9 @@ textarea:focus {
   box-sizing: border-box;
 }
 
-.brand-mark {width: 40px;height: 40px;display: grid;place-items: center;border-radius: 12px;color: white;background: linear-gradient(145deg, #5685ff, #3155c9);box-shadow: 0 5px 18px #3155c944;border-radius: 13px;background: linear-gradient(140deg, #39d8ed 0%, #4778f5 52%, #9470f6 100%);box-shadow:
-    0 0 0 1px rgba(132, 190, 255, 0.24),
-    0 7px 22px rgba(54, 125, 240, 0.25);width: 48px;height: 48px;padding: 0;background: transparent;border: none;box-shadow: none;width: 42px;height: 42px;padding: 3px;overflow: hidden;background: transparent;border: none;box-shadow: none;
+.brand-mark {
   width: 100%;
-  height: 105px;
+  height: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -789,7 +812,7 @@ textarea:focus {
   transform: translateY(-5px);
 }
 
-.brand-mark img {width: 100%;height: 100%;object-fit: contain;width: 100%;height: 100%;object-fit: contain;display: block;
+.brand-mark img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1169,4 +1192,23 @@ textarea:focus {
   opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+}
+
+/* Login Input Text */
+.login-container input {
+  color: #FFFFFF !important;
+  caret-color: #FFFFFF;
+}
+
+/* Placeholder */
+.login-container input::placeholder {
+  color: #FFFFFF !important;
+  opacity: 1;
+}
+
+/* Autofill Chrome */
+.login-container input:-webkit-autofill,
+.login-container input:-webkit-autofill:hover,
+.login-container input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #FFFFFF !important;
 }
