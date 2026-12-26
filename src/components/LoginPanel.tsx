@@ -60,8 +60,7 @@ export default function LoginPanel({
         return;
       }
 
-      router.push(redirectTo);
-      router.refresh();
+      window.location.assign(redirectTo);
     } catch {
       setError("Unable to connect to the server.");
     } finally {
@@ -171,7 +170,7 @@ export default function LoginPanel({
             <button type="submit" disabled={loading} className="submit-button">
               <span>{loading ? "Signing in..." : "Sign in"}</span>
 
-              {!loading && <span className="button-arrow">→</span>}
+              {!loading && <span className="button-arrow"></span>}
 
               {loading && <span className="login-spinner" />}
             </button>

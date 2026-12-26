@@ -188,13 +188,14 @@ model TrustPositifSettings {
 }
 
 model Tenant {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  isActive       Boolean  @default(true)
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   domains          TenantDomain[]
   shortenerDomains TenantShortenerDomain[]
@@ -282,4 +283,12 @@ model ShortLinkRoute {
   @@index([shortLinkId])
   @@index([shortenerDomainId])
   @@map("short_link_routes")
+}
+
+model MasterAccount {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

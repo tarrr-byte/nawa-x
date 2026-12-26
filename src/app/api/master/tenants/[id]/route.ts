@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/prisma";
 import { hashPassword } from "../../../../../lib/auth";
@@ -24,7 +25,10 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const existingTenant = await prisma.tenant.findUnique({
       where: { id },
-      select: { id: true },
+      select: {
+        id: true,
+        isActive: true,
+      },
     });
 
     if (!existingTenant) {
@@ -42,6 +46,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       email?: string;
       isActive?: boolean;
       passwordHash?: string;
+      sessionVersion?: { increment: number };
     } = {};
 
     if (body.name !== undefined) {
@@ -112,6 +117,14 @@ export async function PATCH(request: Request, context: RouteContext) {
         },
         { status: 400 },
       );
+    }
+
+    const passwordChanged = data.passwordHash !== undefined;
+    const tenantDeactivated =
+      existingTenant.isActive && data.isActive === false;
+
+    if (passwordChanged || tenantDeactivated) {
+      data.sessionVersion = { increment: 1 };
     }
 
     const tenant = await prisma.tenant.update({

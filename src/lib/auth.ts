@@ -13,6 +13,7 @@ export type SessionRole = "MASTER" | "TENANT";
 export type SessionPayload = {
   role: SessionRole;
   tenantId?: string;
+  sessionVersion?: number;
   iat: number;
   exp: number;
 };
@@ -81,21 +82,34 @@ export function verifyAdminCredentials(
 
 export function createSessionToken(
   role: SessionRole,
-  tenantId?: string
+  tenantId?: string,
+  sessionVersion?: number
 ): string {
-  if (role === "TENANT" && !tenantId) {
-    throw new Error("Tenant ID is required.");
+  if (role === "TENANT") {
+    if (!tenantId) {
+      throw new Error("Tenant ID is required.");
+    }
+
+    if (
+      !Number.isInteger(sessionVersion) ||
+      sessionVersion === undefined ||
+      sessionVersion < 0
+    ) {
+      throw new Error("Valid tenant session version is required.");
+    }
   }
 
-  if (role === "MASTER" && tenantId) {
-    throw new Error("Master session cannot contain a tenant ID.");
+  if (role === "MASTER" && (tenantId || sessionVersion !== undefined)) {
+    throw new Error("Master session cannot contain tenant data.");
   }
 
   const now = Math.floor(Date.now() / 1000);
 
   const session: SessionPayload = {
     role,
-    ...(role === "TENANT" ? { tenantId } : {}),
+    ...(role === "TENANT"
+      ? { tenantId, sessionVersion }
+      : {}),
     iat: now,
     exp: now + SESSION_DURATION,
   };
@@ -159,11 +173,19 @@ export function verifySessionToken(
     }
 
     if (session.role === "MASTER") {
-      if (session.tenantId !== undefined) return null;
+      if (
+        session.tenantId !== undefined ||
+        session.sessionVersion !== undefined
+      ) {
+        return null;
+      }
     } else if (
       session.role === "TENANT" &&
       typeof session.tenantId === "string" &&
-      session.tenantId.length > 0
+      session.tenantId.length > 0 &&
+      Number.isInteger(session.sessionVersion) &&
+      session.sessionVersion !== undefined &&
+      session.sessionVersion >= 0
     ) {
       // Valid tenant session.
     } else {

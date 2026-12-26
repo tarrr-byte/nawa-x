@@ -31,14 +31,11 @@ export async function POST(request: Request) {
         id: true,
         passwordHash: true,
         isActive: true,
+        sessionVersion: true,
       },
     });
 
-    if (
-      !tenant ||
-      !tenant.isActive ||
-      !verifyPassword(password, tenant.passwordHash)
-    ) {
+    if (!tenant || !verifyPassword(password, tenant.passwordHash)) {
       return NextResponse.json(
         {
           success: false,
@@ -48,7 +45,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = createSessionToken("TENANT", tenant.id);
+    if (!tenant.isActive) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Account is inactive. Please contact support.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const token = createSessionToken(
+      "TENANT",
+      tenant.id,
+      tenant.sessionVersion
+    );
 
     const response = NextResponse.json({
       success: true,

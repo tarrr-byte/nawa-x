@@ -1,8 +1,9 @@
 
 import { NextResponse } from "next/server";
+import { prisma } from "../../../../../lib/prisma";
 import {
   createSessionToken,
-  verifyAdminCredentials,
+  verifyPassword,
 } from "../../../../../lib/auth";
 
 const COOKIE_NAME = "kitakita_admin_session";
@@ -24,7 +25,15 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!verifyAdminCredentials(username, password)) {
+    const master = await prisma.masterAccount.findUnique({
+      where: { username },
+      select: {
+        id: true,
+        passwordHash: true,
+      },
+    });
+
+    if (!master || !verifyPassword(password, master.passwordHash)) {
       return NextResponse.json(
         {
           success: false,

@@ -203,12 +203,32 @@ export default function Home() {
     setError("");
 
     try {
+      const sessionResponse = await fetch("/api/auth/me", {
+        cache: "no-store",
+      });
+
+      if (sessionResponse.status === 401 || sessionResponse.status === 404) {
+        await fetch("/api/auth/logout", { method: "POST" });
+        window.location.replace("/login");
+        return;
+      }
+
+      if (!sessionResponse.ok) {
+        throw new Error("Unable to verify login session.");
+      }
+
       const [domainResponse, settingsResponse] = await Promise.all([
         fetch("/api/domains?limit=100&sortBy=updatedAt&sortOrder=desc", {
           cache: "no-store",
         }),
         fetch("/api/nawala-settings", { cache: "no-store" }),
       ]);
+
+      if (domainResponse.status === 401 || settingsResponse.status === 401) {
+        await fetch("/api/auth/logout", { method: "POST" });
+        window.location.replace("/login");
+        return;
+      }
 
       const domainResult = await domainResponse.json();
       const settingsResult = await settingsResponse.json();
