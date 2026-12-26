@@ -169,8 +169,34 @@ export default function Home() {
   const [error, setError] = useState("");
   const [activePage, setActivePage] = useState("Dashboard");
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [activeIndicator, setActiveIndicator] = useState({ top: 0, height: 46, visible: false });
   const [currentDate, setCurrentDate] = useState("");
   const [currentYear, setCurrentYear] = useState("");
+
+  useEffect(() => {
+    const updateActiveIndicator = () => {
+      const sidebar = document.querySelector(".app-shell .sidebar");
+      const activeItem = sidebar?.querySelector<HTMLElement>("[data-nav-item][aria-current='page']");
+      if (!sidebar || !activeItem) return;
+
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const itemRect = activeItem.getBoundingClientRect();
+
+      setActiveIndicator({
+        top: itemRect.top - sidebarRect.top + sidebar.scrollTop,
+        height: itemRect.height,
+        visible: true,
+      });
+    };
+
+    const frame = window.requestAnimationFrame(updateActiveIndicator);
+    window.addEventListener("resize", updateActiveIndicator);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateActiveIndicator);
+    };
+  }, [activePage]);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -287,6 +313,11 @@ export default function Home() {
       )}
 
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+        <div
+          className={`nav-active-indicator ${activeIndicator.visible ? "is-visible" : ""}`}
+          style={{ transform: `translateY(${activeIndicator.top}px)`, height: activeIndicator.height }}
+          aria-hidden="true"
+        />
         <div className="brand">
           <div className="brand-mark">
             <img src="/nawax-sidebar-logo.png" alt="NawaX" />
@@ -311,6 +342,8 @@ export default function Home() {
                 setMobileMenu(false);
               }}
               className={`nav-item ${activePage === item.label ? "nav-active" : ""}`}
+              data-nav-item
+              aria-current={activePage === item.label ? "page" : undefined}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>
@@ -331,6 +364,8 @@ export default function Home() {
                 setMobileMenu(false);
               }}
               className={`nav-item ${activePage === item.label ? "nav-active" : ""}`}
+              data-nav-item
+              aria-current={activePage === item.label ? "page" : undefined}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>

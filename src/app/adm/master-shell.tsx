@@ -1,8 +1,8 @@
 "use client";
-
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import "./master.css";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 
 const navigation = [
   {
@@ -76,6 +76,13 @@ export default function MasterShell({ children }: { children: ReactNode }) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [currentDate, setCurrentDate] = useState("");
+  const sidebarRef = useRef<HTMLElement | null>(null);
+
+  const [indicator, setIndicator] = useState({
+    top: 0,
+    height: 46,
+    visible: false,
+  });
 
   useEffect(() => {
     setCurrentDate(
@@ -87,6 +94,36 @@ export default function MasterShell({ children }: { children: ReactNode }) {
       }),
     );
   }, []);
+
+  useEffect(() => {
+    const updateIndicator = () => {
+      const sidebar = sidebarRef.current;
+
+      const activeLink = sidebar?.querySelector<HTMLElement>(
+        '[data-master-nav][aria-current="page"]',
+      );
+
+      if (!sidebar || !activeLink) return;
+
+      const sidebarRect = sidebar.getBoundingClientRect();
+      const linkRect = activeLink.getBoundingClientRect();
+
+      setIndicator({
+        top: linkRect.top - sidebarRect.top + sidebar.scrollTop,
+        height: linkRect.height,
+        visible: true,
+      });
+    };
+
+    const frame = window.requestAnimationFrame(updateIndicator);
+
+    window.addEventListener("resize", updateIndicator);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateIndicator);
+    };
+  }, [pathname]);
 
   const activePage =
     navigation.find(
@@ -128,7 +165,18 @@ export default function MasterShell({ children }: { children: ReactNode }) {
         />
       )}
 
-      <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
+      <aside
+        ref={sidebarRef}
+        className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}
+      >
+        <div
+          className={`nav-active-indicator ${indicator.visible ? "is-visible" : ""}`}
+          style={{
+            transform: `translate3d(0, ${indicator.top}px, 0)`,
+            height: indicator.height,
+          }}
+          aria-hidden="true"
+        />
         <div className="brand">
           <div className="brand-mark">
             <img src="/nawax-sidebar-logo.png" alt="NawaX" />
@@ -152,15 +200,17 @@ export default function MasterShell({ children }: { children: ReactNode }) {
               pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
-              <a
+              <Link
                 key={item.href}
                 href={item.href}
                 className={`nav-item ${active ? "nav-active" : ""}`}
+                data-master-nav
+                aria-current={active ? "page" : undefined}
                 onClick={() => setMobileMenu(false)}
               >
                 <Icon name={item.icon} />
                 <span>{item.label}</span>
-              </a>
+              </Link>
             );
           })}
         </nav>
