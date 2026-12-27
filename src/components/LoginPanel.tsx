@@ -71,22 +71,13 @@ export default function LoginPanel({
   return (
     <main className="login-page">
       <div className="login-glow login-glow-one" aria-hidden="true" />
-
       <div className="login-glow login-glow-two" aria-hidden="true" />
 
       <div className="login-container">
         <section className="login-card">
-          <div className="login-brand">
-            <img
-              src="/nawax-sidebar-logo.png"
-              alt="NawaX"
-              className="login-logo"
-              draggable={false}
-            />
-          </div>
-
           <div className="login-heading">
             <h1>{title}</h1>
+            <p>{description}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="login-form">
@@ -162,27 +153,16 @@ export default function LoginPanel({
             {error && (
               <div className="login-error" role="alert" aria-live="polite">
                 <span className="error-icon">!</span>
-
                 {error}
               </div>
             )}
 
             <button type="submit" disabled={loading} className="submit-button">
               <span>{loading ? "Signing in..." : "Sign in"}</span>
-
               {!loading && <span className="button-arrow"></span>}
-
               {loading && <span className="login-spinner" />}
             </button>
           </form>
-
-          <div className="login-security">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3 19 6v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            Secure authentication · Nawa-X
-          </div>
         </section>
 
         <footer className="login-footer">

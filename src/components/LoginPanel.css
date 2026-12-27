@@ -100,27 +100,6 @@
   -webkit-backdrop-filter: blur(20px);
 }
 
-/* Logo */
-
-.login-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 64px;
-  margin-bottom: 30px;
-}
-
-.login-logo {
-  display: block;
-  width: 260px;
-  height: 95px;
-  max-width: 100%;
-  object-fit: contain;
-  object-position: center;
-  user-select: none;
-}
-
 /* Heading */
 
 .login-heading {
@@ -612,5 +591,38 @@
 
   .login-heading h1 {
     font-size: 25px;
+  }
+}
+
+/* LOGIN WITHOUT LOGO */
+
+.login-heading {
+  width: 100%;
+  margin: 0 0 30px;
+  text-align: center;
+}
+
+.login-heading h1 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
+}
+
+.login-heading p {
+  margin: 10px 0 0;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.login-card {
+  padding-top: 40px;
+}
+
+@media (max-width: 520px) {
+  .login-card {
+    padding-top: 34px;
   }
 }
