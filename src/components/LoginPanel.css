@@ -626,3 +626,261 @@
     padding-top: 34px;
   }
 }
+
+/* =========================================
+   NAWA-X — LOGIN REDESIGN
+========================================= */
+
+.login-container {
+  max-width: 470px;
+}
+
+.login-card {
+  padding: 34px 32px 27px;
+  border-radius: 15px;
+  background: rgba(10, 15, 30, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
+}
+
+/* Heading */
+
+.login-heading {
+  margin: 0;
+  text-align: left;
+}
+
+.login-heading h1 {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  text-align: left;
+}
+
+.login-heading p {
+  margin-top: 7px;
+  font-size: 12px;
+  color: #929db1;
+  text-align: left;
+}
+
+/* Divider */
+
+.login-divider {
+  width: 100%;
+  height: 3px;
+  margin: 15px 0 23px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.75),
+    rgba(148, 163, 184, 0.25)
+  );
+}
+
+.login-divider-bottom {
+  margin: 1px 0 0;
+}
+
+/* Form */
+
+.login-form {
+  gap: 20px;
+}
+
+.field-group {
+  gap: 9px;
+}
+
+.field-group label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #aebbd0;
+}
+
+/* Password label */
+
+.password-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.forgot-password {
+  padding: 0;
+  color: #929db1;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.forgot-password:hover {
+  color: #69aaff;
+  text-decoration: underline;
+}
+
+/* Inputs */
+
+.login-page .input-wrapper {
+  height: 46px;
+  background: #080d19;
+  border: 1px solid #252e40;
+  border-radius: 10px;
+}
+
+.login-page .input-wrapper:focus-within {
+  border-color: #63a5f5;
+  box-shadow: 0 0 0 3px rgba(99, 165, 245, 0.1);
+}
+
+/* Submit */
+
+.login-page .submit-button {
+  min-height: 46px;
+  margin-top: 3px;
+  color: #071a34;
+  background: #65a5f5;
+  border: none;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.login-page .submit-button:hover:not(:disabled) {
+  background: #80b6fa;
+  box-shadow: 0 8px 24px rgba(80, 153, 240, 0.18);
+  transform: translateY(-1px);
+}
+
+.login-page .button-arrow {
+  font-size: 17px;
+}
+
+/* Footer */
+
+.login-footer {
+  margin-top: 24px;
+  font-size: 10px;
+  color: #657087;
+}
+
+/* Forgot password modal */
+
+.forgot-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(2, 6, 18, 0.75);
+  backdrop-filter: blur(7px);
+  animation: login-appear 0.2s ease both;
+}
+
+.forgot-modal {
+  width: 100%;
+  max-width: 350px;
+  padding: 30px 26px;
+  text-align: center;
+  background: #111a2b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
+}
+
+.forgot-modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 15px;
+  color: #8bbcff;
+  background: rgba(101, 165, 245, 0.12);
+  border: 1px solid rgba(101, 165, 245, 0.25);
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.forgot-modal h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.forgot-modal p {
+  margin: 12px 0 22px;
+  color: #9ba9bd;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.forgot-modal button {
+  width: 100%;
+  min-height: 42px;
+  color: #071a34;
+  background: #65a5f5;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.forgot-modal button:hover {
+  background: #80b6fa;
+}
+
+/* Responsive */
+
+@media (max-width: 520px) {
+  .login-container {
+    max-width: 100%;
+  }
+
+  .login-card {
+    padding: 30px 23px 25px;
+  }
+}
+
+/* Placeholder lebih gelap */
+.login-page .input-wrapper input::placeholder {
+  color: #465166 !important;
+  opacity: 1;
+}
+
+/* Warna teks saat mengetik tetap terang */
+.login-page .input-wrapper input {
+  color: #f8fafc;
+}
+
+/* =========================================
+   LOGIN CARD HOVER EFFECT
+========================================= */
+
+.login-page .login-card {
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.login-page .login-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(101, 165, 245, 0.45);
+
+  box-shadow:
+    0 25px 65px rgba(0, 0, 0, 0.4),
+    0 0 25px rgba(65, 145, 245, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}

@@ -28,9 +28,10 @@ export default function LoginPanel({
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showForgotNotice, setShowForgotNotice] = useState(false);
 
   const isEmail = loginFieldName === "email";
-  const fieldLabel = isEmail ? "Email" : "Username";
+  const fieldLabel = isEmail ? "Email address" : "Username";
   const fieldId = loginFieldName;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -80,6 +81,8 @@ export default function LoginPanel({
             <p>{description}</p>
           </div>
 
+          <div className="login-divider" />
+
           <form onSubmit={handleSubmit} className="login-form">
             <div className="field-group">
               <label htmlFor={fieldId}>{fieldLabel}</label>
@@ -107,6 +110,16 @@ export default function LoginPanel({
             <div className="field-group">
               <div className="password-label">
                 <label htmlFor="password">Password</label>
+
+                {loginFieldName === "email" && (
+                  <button
+                    type="button"
+                    className="forgot-password"
+                    onClick={() => setShowForgotNotice(true)}
+                  >
+                    Forgot password?
+                  </button>
+                )}
               </div>
 
               <div className="input-wrapper">
@@ -159,16 +172,46 @@ export default function LoginPanel({
 
             <button type="submit" disabled={loading} className="submit-button">
               <span>{loading ? "Signing in..." : "Sign in"}</span>
-              {!loading && <span className="button-arrow"></span>}
+              {!loading && <span className="button-arrow">→</span>}
               {loading && <span className="login-spinner" />}
             </button>
+
+            <div className="login-divider login-divider-bottom" />
           </form>
         </section>
 
         <footer className="login-footer">
-          © 2026 <strong>Nawa-X</strong> · All rights reserved
+          © 2026 <strong>NAWA-X</strong> · All rights reserved
         </footer>
       </div>
+
+      {showForgotNotice && (
+        <div
+          className="forgot-modal-overlay"
+          onClick={() => setShowForgotNotice(false)}
+        >
+          <div
+            className="forgot-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="forgot-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="forgot-modal-icon">!</div>
+
+            <h2 id="forgot-modal-title">Forgot Password?</h2>
+
+            <p>
+              This feature is currently under development. Please contact your
+              administrator for assistance.
+            </p>
+
+            <button type="button" onClick={() => setShowForgotNotice(false)}>
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
