@@ -1,10 +1,15 @@
-
+﻿
 import "dotenv/config";
 
 import { prisma } from "../lib/prisma";
 import { runNawalaBatchCheck } from "../lib/nawala-batch";
 import { withNawalaLock } from "../lib/nawala-lock";
 import { scheduleNextNawalaRun } from "../lib/nawala-schedule";
+import {
+  loadTrustPositifSnapshot,
+  reloadTrustPositifSnapshotIfChanged,
+} from "../lib/trustpositif-snapshot";
+import { updateNawalaWorkerHealth } from "../lib/nawala-worker-health";
 
 const RETRY_DELAY_MINUTES = 5;
 const POLL_INTERVAL_MS = 15000;
@@ -34,10 +39,7 @@ async function processTenant(tenantId: string) {
         return;
       }
 
-      if (
-        settings.nextRunAt &&
-        settings.nextRunAt > new Date()
-      ) {
+      if (settings.nextRunAt && settings.nextRunAt > new Date()) {
         console.log(`Schedule postponed for tenant ${tenantId}`);
         return;
       }
@@ -102,47 +104,165 @@ async function processTenant(tenantId: string) {
   }
 }
 
+
+let shutdownRequested = false;
+let shutdownSignal: NodeJS.Signals | null = null;
+
+process.once("SIGINT", () => {
+  shutdownRequested = true;
+  shutdownSignal = "SIGINT";
+  console.log("[Nawala Worker] Graceful shutdown requested (SIGINT)");
+});
+
+process.once("SIGTERM", () => {
+  shutdownRequested = true;
+  shutdownSignal = "SIGTERM";
+  console.log("[Nawala Worker] Graceful shutdown requested (SIGTERM)");
+});
+
 async function runWorker() {
   console.log("Nawala multi-tenant worker started");
 
-  while (true) {
+  const startedAt = new Date();
+  let snapshotInitialized = false;
+  let lastError: string | null = null;
+  let lastCycleAt: Date | undefined;
+  let heartbeatInProgress = false;
+
+  const heartbeat = async () => {
+    if (heartbeatInProgress) return;
+
+    heartbeatInProgress = true;
+
     try {
-      const now = new Date();
-
-      const dueTenants = await prisma.nawalaSettings.findMany({
-        where: {
-          enabled: true,
-          tenant: {
-            isActive: true,
-          },
-          OR: [
-            { nextRunAt: null },
-            { nextRunAt: { lte: now } },
-          ],
-        },
-        select: {
-          tenantId: true,
-        },
-        orderBy: {
-          nextRunAt: "asc",
-        },
+      await updateNawalaWorkerHealth("RUNNING", {
+        startedAt,
+        lastCycleAt,
+        lastError,
       });
-
-      for (const tenant of dueTenants) {
-        await processTenant(tenant.tenantId);
-      }
     } catch (error) {
-      console.error("Nawala worker error:", error);
+      console.error("[Nawala Worker Health] Heartbeat failed:", error);
+    } finally {
+      heartbeatInProgress = false;
+    }
+  };
+
+  await heartbeat();
+
+  const heartbeatTimer = setInterval(() => {
+    if (!shutdownRequested) {
+      void heartbeat();
+    }
+  }, POLL_INTERVAL_MS);
+
+  try {
+    while (!shutdownRequested) {
+      try {
+        if (!snapshotInitialized) {
+          const result = loadTrustPositifSnapshot();
+          snapshotInitialized = true;
+          console.log("[TrustPositif Snapshot] Startup loaded:", result);
+        } else {
+          reloadTrustPositifSnapshotIfChanged();
+        }
+      } catch (error) {
+        lastError =
+          error instanceof Error ? error.message : "Snapshot load failed";
+
+        console.error("[TrustPositif Snapshot] Load/reload failed:", error);
+      }
+
+      try {
+        const now = new Date();
+
+        const dueTenants = await prisma.nawalaSettings.findMany({
+          where: {
+            enabled: true,
+            tenant: {
+              isActive: true,
+            },
+            OR: [
+              { nextRunAt: null },
+              { nextRunAt: { lte: now } },
+            ],
+          },
+          select: {
+            tenantId: true,
+          },
+          orderBy: {
+            nextRunAt: "asc",
+          },
+        });
+
+        for (const tenant of dueTenants) {
+          if (shutdownRequested) break;
+          await processTenant(tenant.tenantId);
+        }
+
+        lastCycleAt = new Date();
+      } catch (error) {
+        lastError =
+          error instanceof Error ? error.message : "Worker cycle failed";
+
+        console.error("Nawala worker error:", error);
+      }
+
+      if (!shutdownRequested) {
+        await heartbeat();
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, POLL_INTERVAL_MS)
+        );
+      }
+    }
+  } finally {
+    clearInterval(heartbeatTimer);
+
+    while (heartbeatInProgress) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
     }
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, POLL_INTERVAL_MS)
-    );
+    if (shutdownRequested) {
+      try {
+        await updateNawalaWorkerHealth("STOPPED", {
+          startedAt,
+          lastCycleAt,
+          lastError,
+        });
+
+        console.log(
+          `[Nawala Worker] Stopped gracefully (${shutdownSignal ?? "unknown"})`
+        );
+      } catch (error) {
+        console.error(
+          "[Nawala Worker Health] Failed to record shutdown:",
+          error
+        );
+      }
+    }
   }
 }
 
-runWorker().catch(async (error) => {
-  console.error("Nawala worker stopped:", error);
-  await prisma.$disconnect();
-  process.exit(1);
-});
+runWorker()
+  .catch(async (error) => {
+    console.error("Nawala worker stopped:", error);
+
+    try {
+      await updateNawalaWorkerHealth("ERROR", {
+        lastError:
+          error instanceof Error
+            ? error.message
+            : "Worker stopped unexpectedly",
+      });
+    } catch (healthError) {
+      console.error(
+        "[Nawala Worker Health] Failed to record fatal error:",
+        healthError
+      );
+    }
+
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

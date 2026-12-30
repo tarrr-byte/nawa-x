@@ -44,3 +44,43 @@ next-env.d.ts
 /src/generated/prisma
 
 domains
+
+# TrustPositif runtime data - deployed separately to VPS
+/trustpositif-store/staging/
+/trustpositif-store/versions/
+/trustpositif-store/runtime-lab/
+
+# TrustPositif benchmark and temporary test artifacts
+/benchmark-*
+/stress-*
+/test-*.cjs
+/validate-*.cjs
+/build-stress-*.cjs
+/prepare-random-benchmark.cjs
+/check-manifest.cjs
+/hydrate-sparse-index*.json
+
+# Extracted upstream datasets
+/trustpositif-extracted.txt
+/trustpositif.txt.gz
+
+# TrustPositif experimental labs
+/trustpositif-store/activation-lab/
+/trustpositif-store/concurrency-lab/
+/trustpositif-store/descriptor-lab/
+
+# Legacy experimental builder
+/build-sparse-index.cjs
+
+# Local TrustPositif experiments
+/benchmark-*
+/stress-*
+/test-*.cjs
+/validate-*.cjs
+/build-stress-*.cjs
+/prepare-random-benchmark.cjs
+/check-manifest.cjs
+/hydrate-sparse-index*.json
+/trustpositif-extracted.txt
+/trustpositif.txt.gz
+/build-sparse-index.cjs

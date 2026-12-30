@@ -17,17 +17,22 @@ export async function GET() {
   }
 
   try {
-    const history = await prisma.nawalaCheckHistory.findMany({
+    const records = await prisma.nawalaCheckRecord.findMany({
       where: {
         domain: {
           tenantDomains: {
             some: {
               tenantId: session.tenantId,
+              deletedAt: null,
             },
           },
         },
       },
-      include: {
+      select: {
+        id: true,
+        status: true,
+        source: true,
+        checkedAt: true,
         domain: {
           select: {
             domain: true,
@@ -41,10 +46,18 @@ export async function GET() {
       take: 30,
     });
 
+    const data = records.map((record) => ({
+      id: record.id,
+      result: record.status,
+      source: record.source,
+      checkedAt: record.checkedAt,
+      domain: record.domain,
+    }));
+
     return NextResponse.json({
       success: true,
-      total: history.length,
-      data: history,
+      total: data.length,
+      data,
     });
   } catch (error) {
     console.error("Failed to retrieve Nawala history:", error);

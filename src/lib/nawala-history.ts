@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import type { TrustPositifCheckResponse } from "./trustpositif-checker";
 
 type CheckSource = "AUTOMATIC" | "MANUAL";
+type ResolutionSource = "KOMDIGI" | "SNAPSHOT" | "UNRESOLVED";
 
 async function validateFencingToken(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
@@ -62,7 +63,9 @@ export async function saveNawalaCheckHistory(
   result: TrustPositifCheckResponse,
   source: CheckSource,
   tenantId: string,
-  fencingToken?: bigint
+  fencingToken: bigint | undefined,
+  resolutionSource: ResolutionSource,
+  snapshotVersion?: string | null
 ) {
   return prisma.$transaction(
     async (tx) => {
@@ -104,10 +107,28 @@ export async function saveNawalaCheckHistory(
           ? newStatus
           : domain.trustStatus;
 
+      // Create one parent record for this complete check run.
+      const checkRecord = await tx.nawalaCheckRecord.create({
+        data: {
+          tenantId,
+          domainId: domain.id,
+          status: result.status,
+          source,
+          resolutionSource,
+          snapshotVersion:
+            resolutionSource === "SNAPSHOT"
+              ? snapshotVersion ?? null
+              : null,
+        },
+        select: { id: true },
+      });
+
+      // Attach all raw attempts to the same check run.
       if (result.history.length > 0) {
         await tx.nawalaCheckHistory.createMany({
           data: result.history.map((item) => ({
             domainId: domain.id,
+            checkRecordId: checkRecord.id,
             attempt: item.attempt,
             result: item.result,
             source,
@@ -182,9 +203,21 @@ export async function saveNawalaCheckError(
           ? "BLOCKED"
           : domain.trustStatus;
 
+      const checkRecord = await tx.nawalaCheckRecord.create({
+        data: {
+          tenantId,
+          domainId: domain.id,
+          status: newStatus,
+          source,
+          resolutionSource: "UNRESOLVED",
+        },
+        select: { id: true },
+      });
+
       await tx.nawalaCheckHistory.create({
         data: {
           domainId: domain.id,
+          checkRecordId: checkRecord.id,
           attempt: 1,
           result: "ERROR",
           source,

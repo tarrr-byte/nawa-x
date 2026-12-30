@@ -37,6 +37,26 @@ enum NawalaCheckSource {
   MANUAL
 }
 
+enum NawalaResolutionSource {
+  KOMDIGI
+  SNAPSHOT
+  UNRESOLVED
+}
+
+enum TrustPositifUpdaterStatus {
+  RUNNING
+  UPDATED
+  METADATA_UPDATED
+  UNCHANGED
+  FAILED
+}
+
+enum NawalaWorkerStatus {
+  RUNNING
+  STOPPED
+  ERROR
+}
+
 model Domain {
   id     String @id @default(uuid())
   domain String @unique
@@ -48,6 +68,7 @@ model Domain {
   lastNawalaCheckedAt DateTime?
 
   nawalaHistory NawalaCheckHistory[]
+  nawalaRecords NawalaCheckRecord[]
   clickLogs     ClickLog[]
   tenantDomains TenantDomain[]
 
@@ -62,17 +83,40 @@ model Domain {
 model NawalaCheckHistory {
   id             String            @id @default(uuid())
   domainId       String
+  checkRecordId  String?
   attempt        Int
   result         NawalaCheckResult
   source         NawalaCheckSource @default(AUTOMATIC)
   responseDetail String?
   checkedAt      DateTime          @default(now())
 
-  domain Domain @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  domain      Domain            @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  checkRecord NawalaCheckRecord? @relation(fields: [checkRecordId], references: [id], onDelete: SetNull)
 
   @@index([domainId, checkedAt])
+  @@index([checkRecordId])
   @@index([result])
   @@map("nawala_check_history")
+}
+
+model NawalaCheckRecord {
+  id               String                 @id @default(cuid())
+  tenantId         String?
+  domainId         String
+  status           NawalaStatus
+  source           NawalaCheckSource
+  resolutionSource NawalaResolutionSource
+  snapshotVersion  String?
+  checkedAt        DateTime               @default(now())
+
+  tenant Tenant?                  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  domain   Domain                 @relation(fields: [domainId], references: [id], onDelete: Restrict)
+  attempts NawalaCheckHistory[]
+
+  @@index([tenantId, checkedAt])
+  @@index([domainId, checkedAt])
+  @@index([status])
+  @@map("nawala_check_records")
 }
 
 model NawalaSettings {
@@ -142,8 +186,8 @@ model ShortLinkDomain {
   clickLogs    ClickLog[]
 
   @@unique([shortLinkId, tenantDomainId, destinationUrl])
-  @@index([tenantDomainId])
   @@unique([id, tenantId])
+  @@index([tenantDomainId])
   @@map("short_link_domains")
 }
 
@@ -168,7 +212,7 @@ model ClickLog {
   shortLink       ShortLink?       @relation(fields: [shortLinkId, tenantId], references: [id, tenantId], onDelete: Restrict)
   domain          Domain?          @relation(fields: [domainId], references: [id], onDelete: SetNull)
   shortLinkDomain ShortLinkDomain? @relation(fields: [shortLinkDomainId, tenantId], references: [id, tenantId], onDelete: Restrict)
-  
+
   @@index([shortLinkId, clickedAt])
   @@index([domainId, clickedAt])
   @@index([shortLinkDomainId, clickedAt])
@@ -187,6 +231,31 @@ model TrustPositifSettings {
   @@map("trustpositif_settings")
 }
 
+model TrustPositifUpdaterRun {
+  id     String                    @id @default(cuid())
+  status TrustPositifUpdaterStatus
+
+  previousVersion String?
+  activeVersion   String?
+
+  sourceOid  String?
+  sourceSize BigInt?
+
+  snapshotSize BigInt?
+  totalLines   Int?
+  indexEntries Int?
+
+  failureStage String?
+  errorMessage String? @db.Text
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  durationMs Int?
+
+  @@index([startedAt])
+  @@index([status, startedAt])
+}
+
 model Tenant {
   id             String   @id @default(uuid())
   name           String
@@ -200,6 +269,7 @@ model Tenant {
   domains          TenantDomain[]
   shortenerDomains TenantShortenerDomain[]
   shortLinks       ShortLink[]
+  nawalaRecords    NawalaCheckRecord[]
   nawalaSettings   NawalaSettings?
   telegramSettings TelegramSettings?
   clickLogs        ClickLog[]
@@ -291,4 +361,17 @@ model MasterAccount {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model NawalaWorkerHealth {
+  id              String             @id @default("nawala-worker")
+  status          NawalaWorkerStatus @default(STOPPED)
+  startedAt       DateTime?
+  lastHeartbeatAt DateTime?
+  lastCycleAt     DateTime?
+  snapshotVersion String?
+  lastError       String?            @db.Text
+  updatedAt       DateTime           @updatedAt
+
+  @@map("nawala_worker_health")
 }

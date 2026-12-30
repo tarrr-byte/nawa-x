@@ -1,7 +1,8 @@
-
+﻿
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
 import { checkTrustPositif } from "../../../lib/trustpositif-checker";
+import { isDomainInTrustPositifSnapshot } from "../../../lib/trustpositif-snapshot";
 import { saveNawalaCheckHistory } from "../../../lib/nawala-history";
 import { getTenantSession } from "../../../lib/auth-server";
 import { withNawalaLock } from "../../../lib/nawala-lock";
@@ -61,11 +62,47 @@ export async function POST(request: Request) {
     const lockResult = await withNawalaLock(
       session.tenantId,
       async (signal, fencingToken) => {
-        const result = await checkTrustPositif(
+        let result = await checkTrustPositif(
           domain,
           fetch,
           signal
         );
+
+        let resolutionSource:
+          | "KOMDIGI"
+          | "SNAPSHOT"
+          | "UNRESOLVED" =
+          result.status === "UNKNOWN"
+            ? "UNRESOLVED"
+            : "KOMDIGI";
+
+        if (signal.aborted) {
+          throw new Error("Nawala check was aborted");
+        }
+
+        if (result.status === "UNKNOWN") {
+          try {
+            const isBlocked =
+              isDomainInTrustPositifSnapshot(domain);
+
+            result = {
+              ...result,
+              status: isBlocked ? "BLOCKED" : "ALLOWED",
+              detail: "Status determined from local snapshot",
+            };
+
+            resolutionSource = "SNAPSHOT";
+
+            console.warn(
+              `[TrustPositif Snapshot] Manual fallback used for ${domain}`
+            );
+          } catch (snapshotError) {
+            console.error(
+              `[TrustPositif Snapshot] Manual fallback failed for ${domain}:`,
+              snapshotError
+            );
+          }
+        }
 
         if (signal.aborted) {
           throw new Error("Nawala check was aborted");
@@ -75,7 +112,8 @@ export async function POST(request: Request) {
           result,
           "MANUAL",
           session.tenantId,
-          fencingToken
+          fencingToken,
+          resolutionSource
         );
 
         return {

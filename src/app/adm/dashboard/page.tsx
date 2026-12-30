@@ -20,7 +20,7 @@ export default function MasterDashboardPage() {
               <h2>Users</h2>
               <p>Manage user accounts across the platform.</p>
             </div>
-            <span className="icon-blue stat-icon">♙</span>
+            <span className="icon-blue stat-icon">&#9817;</span>
           </div>
 
           <div className="dashboard-card-content">
@@ -29,7 +29,7 @@ export default function MasterDashboardPage() {
               account status from one central place.
             </p>
             <a href="/adm/tenants" className="button-primary dashboard-action">
-              Manage Users →
+              Manage Users &#8594;
             </a>
           </div>
         </div>
@@ -40,7 +40,7 @@ export default function MasterDashboardPage() {
               <h2>Platform Settings</h2>
               <p>Global platform configuration.</p>
             </div>
-            <span className="icon-purple stat-icon">⚙</span>
+            <span className="icon-purple stat-icon">&#9881;</span>
           </div>
 
           <div className="dashboard-card-content">
@@ -52,7 +52,7 @@ export default function MasterDashboardPage() {
               href="/adm/platform-settings"
               className="button-primary dashboard-action"
             >
-              Configure Platform →
+              Configure Platform &#8594;
             </a>
           </div>
         </div>
@@ -68,6 +68,7 @@ export default function MasterDashboardPage() {
           domains, rotators, automation, and Telegram configuration isolated.
         </p>
       </section>
+
     </MasterShell>
   );
 }

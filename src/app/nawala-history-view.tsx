@@ -1,15 +1,11 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 
 type HistoryItem = {
   id: string;
-  domainId: string;
-  attempt: number;
-  result: "ALLOWED" | "BLOCKED" | "TIMEOUT" | "ERROR";
+  result: "ALLOWED" | "BLOCKED" | "UNKNOWN";
   source: "AUTOMATIC" | "MANUAL";
-  responseDetail: string | null;
   checkedAt: string;
   domain: {
     domain: string;
@@ -20,8 +16,6 @@ type HistoryItem = {
 const statusValues = [
   "ALLOWED",
   "BLOCKED",
-  "TIMEOUT",
-  "ERROR",
   "UNKNOWN",
   "PENDING",
   "AUTOMATIC",
@@ -95,7 +89,7 @@ export default function NawalaHistoryView() {
   const filteredHistory = history.filter((item) => {
     const matchesSearch = item.domain.domain
       .toLowerCase()
-      .includes(search.toLowerCase());
+      .includes(search.toLowerCase().trim());
 
     const matchesResult =
       resultFilter === "ALL" || item.result === resultFilter;
@@ -113,7 +107,7 @@ export default function NawalaHistoryView() {
     {
       label: "TOTAL CHECKS",
       value: history.length,
-      icon: "⌁",
+      icon: "≡",
       variant: "total",
     },
     {
@@ -129,8 +123,8 @@ export default function NawalaHistoryView() {
       variant: "blocked",
     },
     {
-      label: "TIMEOUT / ERROR",
-      value: count("TIMEOUT") + count("ERROR"),
+      label: "UNKNOWN",
+      value: count("UNKNOWN"),
       icon: "!",
       variant: "warning",
     },
@@ -210,6 +204,7 @@ export default function NawalaHistoryView() {
               <span className="nawala-history__search-icon">⌕</span>
 
               <input
+                type="text"
                 className="nawala-history__control nawala-history__search-input"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -226,8 +221,7 @@ export default function NawalaHistoryView() {
               <option value="ALL">All Results</option>
               <option value="ALLOWED">Allowed</option>
               <option value="BLOCKED">Blocked</option>
-              <option value="TIMEOUT">Timeout</option>
-              <option value="ERROR">Error</option>
+              <option value="UNKNOWN">Unknown</option>
             </select>
 
             {/* SOURCE FILTER */}
@@ -252,9 +246,7 @@ export default function NawalaHistoryView() {
                   "DOMAIN",
                   "RESULT",
                   "SOURCE",
-                  "ATTEMPT",
                   "CURRENT STATUS",
-                  "RESPONSE DETAILS",
                   "CHECKED AT",
                 ].map((heading) => (
                   <th key={heading}>{heading}</th>
@@ -265,14 +257,14 @@ export default function NawalaHistoryView() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="nawala-history__message">
+                  <td colSpan={5} className="nawala-history__message">
                     <div className="nawala-history__loading-icon">◌</div>
                     Loading history...
                   </td>
                 </tr>
               ) : filteredHistory.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="nawala-history__empty">
+                  <td colSpan={5} className="nawala-history__empty">
                     <div className="nawala-history__empty-icon">
                       ⌕
                     </div>
@@ -301,21 +293,8 @@ export default function NawalaHistoryView() {
                       <StatusBadge value={item.source} />
                     </td>
 
-                    <td className="nawala-history__attempt">
-                      <span className="nawala-history__attempt-number">
-                        #{item.attempt}
-                      </span>
-                    </td>
-
                     <td>
                       <StatusBadge value={item.domain.nawalaStatus} />
-                    </td>
-
-                    <td
-                      className="nawala-history__details"
-                      title={item.responseDetail || ""}
-                    >
-                      {item.responseDetail || "—"}
                     </td>
 
                     <td className="nawala-history__date">

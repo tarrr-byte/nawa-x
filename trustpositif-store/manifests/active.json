@@ -1,0 +1,18 @@
+{
+  "version": "v001",
+  "snapshot": "versions/v001/snapshot.txt",
+  "index": "versions/v001/index.json",
+  "snapshotSize": 235811380,
+  "snapshotSha256": "f6872528984ab01db9123f4736e022f7079d9c3241d21d81bdcd81496f88c95e",
+  "indexSize": 553825,
+  "indexSha256": "406e7b307e8a95c5021986b932a12ab8fa81c8210165ba140020dc5c048b136a",
+  "totalLines": 10504878,
+  "stride": 1024,
+  "indexEntries": 10259,
+  "source": "hydrate-id/nawala",
+  "createdAt": "2026-12-27T00:00:00.000Z",
+  "sourceOid": "bbdddafe8d5c8ecfb334c3fe36816b96ec4e8a2bac65d1e015590f193b3ec4bd",
+  "sourceSize": 58214812,
+  "sourceUrl": "https://github.com/hydrate-id/nawala/blob/main/data/trustpositif.txt.gz",
+  "sourceCheckedAt": "2026-12-29T11:55:57.183Z"
+}

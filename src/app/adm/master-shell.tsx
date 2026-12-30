@@ -16,9 +16,19 @@ const navigation = [
     icon: "users",
   },
   {
+  label: "Nawala History",
+  href: "/adm/nawala-history",
+  icon: "history",
+  },
+  {
     label: "Platform Settings",
     href: "/adm/platform-settings",
     icon: "settings",
+  },
+  {
+    label: "Monitoring Snapshot",
+    href: "/adm/monitoring-snapshot",
+    icon: "database",
   },
 ];
 
@@ -39,10 +49,24 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
         <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
       </>
     ),
+    history: (
+       <>
+         <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+         <path d="M3 3v5h5" />
+         <path d="M12 7v5l3 2" />
+       </>
+     ),
     settings: (
       <>
         <circle cx="12" cy="12" r="3" />
         <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z" />
+      </>
+    ),
+    database: (
+      <>
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+        <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
       </>
     ),
     logout: (

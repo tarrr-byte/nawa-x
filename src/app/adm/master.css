@@ -997,3 +997,94 @@
     transition: none !important;
   }
 }
+
+/* ========================================
+   MASTER DASHBOARD - SYSTEM MONITORING
+======================================== */
+
+.app-shell .dashboard-monitoring-content {
+  padding: 0 20px 24px;
+}
+
+.app-shell .dashboard-monitoring-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.app-shell .dashboard-monitoring-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e7ecf4;
+  border-radius: 10px;
+  background: #fbfcff;
+}
+
+.app-shell .dashboard-monitoring-label {
+  margin-bottom: 12px;
+  color: #8290a7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+.app-shell .dashboard-monitoring-value {
+  margin-bottom: 12px;
+  color: #25334d;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+
+.app-shell .dashboard-monitoring-card .dashboard-description {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .dashboard-monitoring-history {
+  margin-top: 24px;
+}
+
+.app-shell .dashboard-monitoring-history .dashboard-monitoring-label {
+  margin-bottom: 12px;
+}
+
+.app-shell .dashboard-monitoring-history .table-wrap {
+  border: 1px solid #edf1f6;
+  border-radius: 9px;
+}
+
+.app-shell .dashboard-monitoring-history table {
+  min-width: 650px;
+}
+
+.app-shell .dashboard-monitoring-history th {
+  padding: 13px 14px;
+  background: #fbfcff;
+  white-space: nowrap;
+}
+
+.app-shell .dashboard-monitoring-history td {
+  padding: 14px;
+  color: #53627a;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+@media (max-width: 760px) {
+  .app-shell .dashboard-monitoring-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell .dashboard-monitoring-content {
+    padding: 0 16px 20px;
+  }
+
+  .app-shell .dashboard-monitoring-card {
+    padding: 15px;
+  }
+
+  .app-shell .dashboard-monitoring-history {
+    margin-top: 20px;
+  }
+}
