@@ -597,7 +597,7 @@ export default function MasterNawalaHistory() {
                 {!selectedTenant ? (
                   <tr>
                     <td colSpan={8}>
-                      Select a tenant to view Nawala check records.
+                      Select a User to view Nawala check records.
                     </td>
                   </tr>
                 ) : loading ? (
